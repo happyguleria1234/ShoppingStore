@@ -28,17 +28,33 @@ struct ProductQuickView: View {
             let dragProgress = min(abs(verticalDrag) / max(proxy.size.height, 1), 1)
 
             ZStack(alignment: .top) {
-                LinearGradient(
-                    colors: [
-                        backdropColor.opacity(0.92),
-                        backdropColor.opacity(0.58),
-                        backdropColor.opacity(0.34)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .ignoresSafeArea()
-                .animation(.easeInOut(duration: 0.35), value: backdropColor)
+                // Reuse the selected product photo as a blurred ambient backdrop.
+                // This preserves multiple tones from the image (like the navy,
+                // plum and warm brown tones in the reference) instead of using
+                // one flat dominant garment colour.
+                if let activeProduct = products.first(where: { $0.id == activeProductID }) {
+                    RemoteProductImage(url: activeProduct.imageURL, contentMode: .fill)
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                        .clipped()
+                        .blur(radius: 58)
+                        .scaleEffect(1.28)
+                        .overlay(Color.black.opacity(0.48))
+                        .overlay {
+                            LinearGradient(
+                                colors: [
+                                    Color.black.opacity(0.48),
+                                    Color.black.opacity(0.18),
+                                    Color.black.opacity(0.36)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        }
+                        .ignoresSafeArea()
+                        .transition(.opacity)
+                } else {
+                    Color.black.ignoresSafeArea()
+                }
 
                 VStack(spacing: 0) {
                     header
