@@ -46,19 +46,18 @@ final class ShoppingStoreViewModel: ObservableObject {
         selectedProduct = product
     }
 
+    /// Presents details above the existing quick view without removing the carousel.
     func showDetails(for product: StoreProduct? = nil) {
         if let product { selectedProduct = product }
         withAnimation(.spring(response: 0.52, dampingFraction: 0.88)) {
-            isQuickViewPresented = false
             isDetailPresented = true
         }
     }
 
-    /// Returns from the full product page to the same carousel card.
+    /// Closes only the detail layer, revealing the same quick-view instance underneath.
     func closeDetails() {
         withAnimation(.spring(response: 0.48, dampingFraction: 0.86)) {
             isDetailPresented = false
-            isQuickViewPresented = true
         }
     }
 
