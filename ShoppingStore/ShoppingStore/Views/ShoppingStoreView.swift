@@ -42,6 +42,7 @@ struct ShoppingStoreView: View {
                     namespace: productImageTransition,
                     searchText: $viewModel.searchText,
                     onClose: viewModel.closeDetails,
+                    onSwipeDown: viewModel.returnToQuickView,
                     onAddToBag: { quantity in viewModel.addToBag(product, quantity: quantity) },
                     onAddRelatedToBag: { relatedProduct in viewModel.addToBag(relatedProduct) },
                     onToggleFavourite: { viewModel.toggleFavourite(product) }
