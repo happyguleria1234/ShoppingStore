@@ -5,6 +5,7 @@ struct ProductCardView: View {
     let isFavourite: Bool
     let bagCount: Int
     let namespace: Namespace.ID
+    let isImageTransitionSource: Bool
     let onTap: () -> Void
     let onAddToBag: () -> Void
     let onToggleFavourite: () -> Void
@@ -15,7 +16,7 @@ struct ProductCardView: View {
                 Button(action: onTap) {
                     RemoteProductImage(url: product.imageURL)
                         .frame(maxWidth: .infinity).frame(height: 205).clipped()
-                        .matchedGeometryEffect(id: "product-image-\(product.id)", in: namespace, isSource: true)
+                        .matchedGeometryEffect(id: "product-image-\(product.id)", in: namespace, isSource: isImageTransitionSource)
                 }.buttonStyle(.plain)
                 Button(action: onTap) {
                     Image(systemName: bagCount > 0 ? "checkmark" : "plus")
