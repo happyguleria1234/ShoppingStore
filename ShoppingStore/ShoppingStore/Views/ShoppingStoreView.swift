@@ -38,7 +38,7 @@ struct ShoppingStoreView: View {
                     searchText: $viewModel.searchText,
                     onClose: viewModel.closeProduct,
                     onAddToBag: { quantity in viewModel.addToBag(product, quantity: quantity) },
-                    onAddRelatedToBag: viewModel.addToBag,
+                    onAddRelatedToBag: { relatedProduct in viewModel.addToBag(relatedProduct) },
                     onToggleFavourite: { viewModel.toggleFavourite(product) }
                 )
                 .zIndex(3)
