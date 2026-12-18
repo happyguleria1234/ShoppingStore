@@ -12,6 +12,11 @@ struct ProductQuickView: View {
     let onToggleFavourite: (StoreProduct) -> Void
 
     @State private var activeProductID: Int?
+    @State private var dismissalDrag: CGFloat = 0
+    @State private var isDismissing = false
+
+    private let dismissalDistance: CGFloat = 130
+    private let dismissalVelocityDistance: CGFloat = 260
 
     var body: some View {
         GeometryReader { proxy in
@@ -19,6 +24,7 @@ struct ProductQuickView: View {
             // The preview begins around the lower third of the screen.
             // An upward swipe expands it into the full product detail view.
             let cardHeight = proxy.size.height * 0.76
+            let dragProgress = min(dismissalDrag / max(proxy.size.height, 1), 1)
 
             ZStack(alignment: .top) {
                 LinearGradient(
@@ -64,6 +70,9 @@ struct ProductQuickView: View {
                 .padding(.top, proxy.size.height * 0.105)
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
+            // Move and subtly scale the complete quick-view overlay with the finger.
+            .offset(y: dismissalDrag)
+            .scaleEffect(1 - (dragProgress * 0.035), anchor: .top)
             .onAppear { activeProductID = product.id }
             .onChange(of: product.id) { _, newID in
                 guard activeProductID != newID else { return }
@@ -71,6 +80,52 @@ struct ProductQuickView: View {
                     activeProductID = newID
                 }
             }
+            // Simultaneous recognition lets the horizontal ScrollView keep paging.
+            // Only a clearly downward, predominantly vertical drag affects dismissal.
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 12, coordinateSpace: .local)
+                    .onChanged { value in
+                        guard !isDismissing else { return }
+                        let dx = abs(value.translation.width)
+                        let dy = value.translation.height
+                        guard dy > 0, dy > dx * 1.15 else { return }
+                        dismissalDrag = dy
+                    }
+                    .onEnded { value in
+                        guard !isDismissing else { return }
+
+                        let dx = abs(value.translation.width)
+                        let dy = value.translation.height
+                        let isVerticalDownwardSwipe = dy > 0 && dy > dx * 1.15
+                        guard isVerticalDownwardSwipe else {
+                            withAnimation(.interactiveSpring(response: 0.38, dampingFraction: 0.82)) {
+                                dismissalDrag = 0
+                            }
+                            return
+                        }
+
+                        let predictedDistance = value.predictedEndTranslation.height
+                        let shouldDismiss = dy > dismissalDistance ||
+                            (predictedDistance > dismissalVelocityDistance &&
+                             predictedDistance > abs(value.predictedEndTranslation.width) * 1.15)
+
+                        if shouldDismiss {
+                            isDismissing = true
+                            withAnimation(
+                                .spring(response: 0.42, dampingFraction: 0.88),
+                                completionCriteria: .logicallyComplete
+                            ) {
+                                dismissalDrag = proxy.size.height
+                            } completion: {
+                                onClose()
+                            }
+                        } else {
+                            withAnimation(.interactiveSpring(response: 0.38, dampingFraction: 0.82)) {
+                                dismissalDrag = 0
+                            }
+                        }
+                    }
+            )
         }
         .ignoresSafeArea()
     }
