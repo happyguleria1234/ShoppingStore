@@ -99,8 +99,6 @@ final class ProductImageCache {
                 guard
                     let httpResponse = response as? HTTPURLResponse,
                     (200...299).contains(httpResponse.statusCode),
-                    let mimeType = httpResponse.mimeType,
-                    mimeType.hasPrefix("image/"),
                     let decodedImage = UIImage(data: data)
                 else {
                     return nil
