@@ -16,7 +16,6 @@ struct ProductQuickView: View {
     @State private var activeProductID: Int?
     @State private var verticalDrag: CGFloat = 0
     @State private var isDismissing = false
-    @State private var backdropColor = Color(red: 0.22, green: 0.24, blue: 0.28)
 
     private let detailsSwipeThreshold: CGFloat = 85
     private let dismissSwipeThreshold: CGFloat = 130
@@ -111,11 +110,6 @@ struct ProductQuickView: View {
                 guard activeProductID != newID else { return }
                 activeProductID = newID
             }
-            .task(id: activeProductID) {
-                guard let id = activeProductID,
-                      let activeProduct = products.first(where: { $0.id == id }) else { return }
-                await updateBackdrop(for: activeProduct)
-            }
             // Vertical swipes are handled here; horizontal product paging remains
             // handled by the horizontal ScrollView.
             .simultaneousGesture(
@@ -163,85 +157,6 @@ struct ProductQuickView: View {
             verticalDrag = 0
             onViewDetails(selected)
         }
-    }
-
-    @MainActor
-    private func updateBackdrop(for product: StoreProduct) async {
-        guard let url = URL(string: product.imageURL),
-              let (data, _) = try? await URLSession.shared.data(from: url),
-              let image = UIImage(data: data),
-              let cgImage = image.cgImage else { return }
-
-        // Sample the central garment area instead of the full image so a
-        // white studio background does not wash out the extracted color.
-        let cropRect = CGRect(
-            x: CGFloat(cgImage.width) * 0.25,
-            y: CGFloat(cgImage.height) * 0.25,
-            width: CGFloat(cgImage.width) * 0.5,
-            height: CGFloat(cgImage.height) * 0.5
-        )
-        let sampleImage = cgImage.cropping(to: cropRect) ?? cgImage
-
-        let sampleWidth = 24
-        let sampleHeight = 24
-        let bytesPerRow = sampleWidth * 4
-        let colorSpace = CGColorSpaceCreateDeviceRGB()
-        guard let context = CGContext(
-            data: nil,
-            width: sampleWidth,
-            height: sampleHeight,
-            bitsPerComponent: 8,
-            bytesPerRow: bytesPerRow,
-            space: colorSpace,
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ) else { return }
-
-        context.interpolationQuality = .medium
-        context.draw(sampleImage, in: CGRect(x: 0, y: 0, width: sampleWidth, height: sampleHeight))
-        guard let pixelData = context.data else { return }
-
-        // Find the dominant saturated garment hue, ignoring white/grey studio
-        // backgrounds. Darken it to create the rich backdrop used in the reference.
-        var hueCounts = Array(repeating: 0, count: 24)
-        var hueSaturation = Array(repeating: CGFloat.zero, count: 24)
-        var hueBrightness = Array(repeating: CGFloat.zero, count: 24)
-
-        for y in 0..<sampleHeight {
-            for x in 0..<sampleWidth {
-                let offset = y * bytesPerRow + x * 4
-                let red = CGFloat(pixelData.load(fromByteOffset: offset, as: UInt8.self)) / 255
-                let green = CGFloat(pixelData.load(fromByteOffset: offset + 1, as: UInt8.self)) / 255
-                let blue = CGFloat(pixelData.load(fromByteOffset: offset + 2, as: UInt8.self)) / 255
-
-                var hue: CGFloat = 0
-                var saturation: CGFloat = 0
-                var brightness: CGFloat = 0
-                var alpha: CGFloat = 0
-                UIColor(red: red, green: green, blue: blue, alpha: 1)
-                    .getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
-
-                guard saturation > 0.24, brightness > 0.08, brightness < 0.96 else { continue }
-                let bucket = min(Int(hue * 24), 23)
-                hueCounts[bucket] += 1
-                hueSaturation[bucket] += saturation
-                hueBrightness[bucket] += brightness
-            }
-        }
-
-        guard let dominantBucket = hueCounts.indices.max(by: { hueCounts[$0] < hueCounts[$1] }),
-              hueCounts[dominantBucket] > 0 else { return }
-
-        let count = CGFloat(hueCounts[dominantBucket])
-        let hue = (CGFloat(dominantBucket) + 0.5) / 24
-        let saturation = min(hueSaturation[dominantBucket] / count, 0.88)
-        let brightness = min((hueBrightness[dominantBucket] / count) * 0.48, 0.38)
-        let garmentColor = UIColor(
-            hue: hue,
-            saturation: saturation,
-            brightness: brightness,
-            alpha: 1
-        )
-        backdropColor = Color(uiColor: garmentColor)
     }
 
     private func resetDrag() {
