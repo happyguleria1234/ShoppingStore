@@ -67,6 +67,7 @@ struct ProductQuickView: View {
                                     cardHeight: cardHeight,
                                     isFavourite: isFavourite(item),
                                     namespace: namespace,
+                                    isDetailTransitionSource: isDetailTransitionSource,
                                     onViewDetails: { onViewDetails(item) },
                                     onAddToBag: { onAddToBag(item) },
                                     onToggleFavourite: { onToggleFavourite(item) }
@@ -210,6 +211,7 @@ private struct ProductQuickViewCard: View {
     let cardHeight: CGFloat
     let isFavourite: Bool
     let namespace: Namespace.ID
+    let isDetailTransitionSource: Bool
     let onViewDetails: () -> Void
     let onAddToBag: () -> Void
     let onToggleFavourite: () -> Void
