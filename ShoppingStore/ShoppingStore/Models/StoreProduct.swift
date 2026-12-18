@@ -1,0 +1,24 @@
+import Foundation
+
+struct StoreProduct: Identifiable, Hashable {
+    let id: Int
+    let brand: String
+    let name: String
+    let price: Double
+    let originalPrice: Double?
+    let rating: Double
+    let reviewCount: Int
+    let imageURL: String
+    let category: String
+
+    var isOnOffer: Bool { originalPrice != nil }
+
+    static let samples: [StoreProduct] = [
+        .init(id: 1, brand: "Lauren Ralph Lauren", name: "Women's Twist-Front Collared Shirt Dress", price: 165, originalPrice: nil, rating: 4.5, reviewCount: 66, imageURL: "https://images.unsplash.com/photo-1591369822096-ffd140ec948f?w=1200", category: "Women's Clothing"),
+        .init(id: 2, brand: "Karl Lagerfeld Paris", name: "Women's Vertical Striped Piping Midi Dress", price: 141.75, originalPrice: 189, rating: 4.4, reviewCount: 66, imageURL: "https://images.unsplash.com/photo-1539008835657-9e8e9680c956?w=1200", category: "Women's Clothing"),
+        .init(id: 3, brand: "I.N.C. International Concepts", name: "Women's Sleeveless V-Neck Linen-Blend Midi Dress", price: 100.88, originalPrice: 134.50, rating: 4.3, reviewCount: 66, imageURL: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=1200", category: "Women's Clothing"),
+        .init(id: 4, brand: "Julia Jordan", name: "Women's Short-Sleeve V-Neck Eyelet Midi Shirt Dress", price: 104.25, originalPrice: 139, rating: 4.2, reviewCount: 66, imageURL: "https://images.unsplash.com/photo-1566174053879-31528523f8ae?w=1200", category: "Women's Clothing"),
+        .init(id: 5, brand: "Lauren Ralph Lauren", name: "Women's Linen Shirt Dress", price: 195, originalPrice: nil, rating: 4.6, reviewCount: 42, imageURL: "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=1200", category: "Petite Clothing"),
+        .init(id: 6, brand: "Style & Co", name: "Women's Floral Summer Dress", price: 79.50, originalPrice: 99, rating: 4.1, reviewCount: 28, imageURL: "https://images.unsplash.com/photo-1585487000160-6ebcfceleb?w=1200", category: "Plus Size Clothing")
+    ]
+}
