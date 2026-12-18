@@ -112,6 +112,7 @@ private final class ProductImageLoader: ObservableObject {
     @Published private(set) var isLoading = false
 
     func load(url string: String) async {
+        isLoading = true
         guard let url = URL(string: string) else {
             image = nil
             isLoading = false
