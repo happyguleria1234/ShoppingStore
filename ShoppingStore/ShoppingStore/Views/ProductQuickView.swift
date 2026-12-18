@@ -24,7 +24,7 @@ struct ProductQuickView: View {
     var body: some View {
         GeometryReader { proxy in
             let cardWidth = min(proxy.size.width - 64, 520)
-            let cardHeight = proxy.size.height * 0.82
+            let cardHeight = proxy.size.height * 0.74
             let dragProgress = min(abs(verticalDrag) / max(proxy.size.height, 1), 1)
 
             ZStack(alignment: .top) {
@@ -81,6 +81,7 @@ struct ProductQuickView: View {
                     .scrollIndicators(.hidden)
                     .scrollTargetBehavior(.viewAligned)
                     .scrollPosition(id: $activeProductID)
+                    .frame(height: cardHeight)
                     .onChange(of: activeProductID) { _, newID in
                         guard let newID,
                               let selected = products.first(where: { $0.id == newID }) else { return }
@@ -318,7 +319,7 @@ private struct ProductQuickViewCard: View {
 
             RemoteProductImage(url: product.imageURL, contentMode: .fit)
                 .frame(maxWidth: .infinity)
-                .frame(height: cardHeight * 0.57)
+                .frame(height: cardHeight * 0.52)
                 .background(Color(.secondarySystemBackground))
                 .clipped()
                 .matchedGeometryEffect(
