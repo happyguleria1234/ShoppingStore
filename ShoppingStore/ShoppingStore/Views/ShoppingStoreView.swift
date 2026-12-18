@@ -39,6 +39,7 @@ struct ShoppingStoreView: View {
                     bagCount: viewModel.bagItemCount,
                     onClose: viewModel.closeProduct,
                     onAddToBag: { quantity in viewModel.addToBag(product, quantity: quantity) },
+                    onAddRelatedToBag: viewModel.addToBag,
                     onToggleFavourite: { viewModel.toggleFavourite(product) }
                 )
                 .zIndex(3)
