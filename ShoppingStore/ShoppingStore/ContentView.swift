@@ -1,14 +1,11 @@
-import SwiftUI
+//
+//  ContentView.swift
+//  ShoppingStore
+//
+//  Created by Happy Guleria on 18/12/26.
+//
 
-// MARK: - App Entry
-@main
-struct ShoppingStoreApp: App {
-    var body: some Scene {
-        WindowGroup {
-            ShoppingStoreView()
-        }
-    }
-}
+import SwiftUI
 
 // MARK: - Models
 struct StoreProduct: Identifiable, Hashable {
@@ -224,7 +221,7 @@ struct ProductCard: View {
                     Text("$\(oldPrice, specifier: "%.2f")").font(.system(size: 10)).strikethrough().foregroundStyle(.secondary)
                 }
             }
-            if let oldPrice = product.originalPrice {
+            if product.originalPrice != nil {
                 Text("(25% off)").font(.system(size: 10, weight: .medium)).foregroundStyle(.red)
             }
             HStack(spacing: 3) {
