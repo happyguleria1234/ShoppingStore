@@ -54,6 +54,14 @@ final class ShoppingStoreViewModel: ObservableObject {
         }
     }
 
+    /// Returns from the full product page to the same carousel card.
+    func closeDetails() {
+        withAnimation(.spring(response: 0.48, dampingFraction: 0.86)) {
+            isDetailPresented = false
+            isQuickViewPresented = true
+        }
+    }
+
     func closeProduct() {
         withAnimation(.spring(response: 0.5, dampingFraction: 0.88)) {
             isQuickViewPresented = false
