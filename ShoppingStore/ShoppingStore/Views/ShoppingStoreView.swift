@@ -76,6 +76,7 @@ struct ShoppingStoreView: View {
                             isFavourite: viewModel.favourites.contains(product.id),
                             bagCount: viewModel.bag[product.id] ?? 0,
                             namespace: productImageTransition,
+                            isImageTransitionSource: !viewModel.isQuickViewPresented && !viewModel.isDetailPresented,
                             onTap: { viewModel.open(product) },
                             onAddToBag: { viewModel.addToBag(product) },
                             onToggleFavourite: { viewModel.toggleFavourite(product) }
