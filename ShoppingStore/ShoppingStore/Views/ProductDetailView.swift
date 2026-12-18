@@ -13,6 +13,7 @@ struct ProductDetailView: View {
     let namespace: Namespace.ID
     @Binding var searchText: String
     let onClose: () -> Void
+    let onSwipeDown: () -> Void
     let onAddToBag: (Int) -> Void
     let onAddRelatedToBag: (StoreProduct) -> Void
     let onToggleFavourite: () -> Void
@@ -97,7 +98,7 @@ struct ProductDetailView: View {
                             dismissalDrag = UIScreen.main.bounds.height
                         } completion: {
                             dismissalDrag = 0
-                            onClose()
+                            onSwipeDown()
                         }
                     } else {
                         withAnimation(.interactiveSpring(response: 0.38, dampingFraction: 0.82)) {
