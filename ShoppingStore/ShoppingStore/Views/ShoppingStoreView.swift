@@ -17,13 +17,14 @@ struct ShoppingStoreView: View {
 
             if let product = viewModel.selectedProduct, viewModel.isQuickViewPresented {
                 ProductQuickView(
+                    products: viewModel.visibleProducts,
                     product: product,
-                    isFavourite: viewModel.favourites.contains(product.id),
+                    isFavourite: { viewModel.favourites.contains($0.id) },
                     namespace: productImageTransition,
                     onClose: viewModel.closeProduct,
-                    onViewDetails: viewModel.showDetails,
-                    onAddToBag: { viewModel.addToBag(product) },
-                    onToggleFavourite: { viewModel.toggleFavourite(product) }
+                    onSelectProduct: viewModel.selectProduct,
+                    onViewDetails: { viewModel.showDetails(for: $0) },
+                    onToggleFavourite: viewModel.toggleFavourite
                 )
                 .zIndex(2)
                 .transition(.opacity)
