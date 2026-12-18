@@ -106,7 +106,8 @@ struct ProductQuickView: View {
                         if isExpanded {
                             verticalDrag = max(0, dy)
                         } else {
-                            verticalDrag = min(0, dy)
+                            // Upward movement expands; downward movement dismisses.
+                            verticalDrag = dy
                         }
                     }
                     .onEnded { value in
@@ -123,11 +124,11 @@ struct ProductQuickView: View {
                                 isExpanded = true
                                 verticalDrag = 0
                             }
-                        } else if isExpanded, dy > 0 {
+                        } else if dy > 0 {
                             if dy > dismissThreshold ||
                                 value.predictedEndTranslation.height > proxy.size.height * 0.42 {
                                 dismissQuickView(screenHeight: proxy.size.height)
-                            } else if dy > collapseThreshold {
+                            } else if isExpanded, dy > collapseThreshold {
                                 withAnimation(.spring(response: 0.48, dampingFraction: 0.86)) {
                                     isExpanded = false
                                     verticalDrag = 0
