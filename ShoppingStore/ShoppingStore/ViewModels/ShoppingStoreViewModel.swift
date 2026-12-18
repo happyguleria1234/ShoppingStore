@@ -56,7 +56,10 @@ final class ShoppingStoreViewModel: ObservableObject {
 
     /// Closes only the detail layer, revealing the same quick-view instance underneath.
     func closeDetails() {
+        // Ensure the carousel is visible again even if it was hidden by an
+        // earlier presentation state or a stale local build.
         withAnimation(.spring(response: 0.48, dampingFraction: 0.86)) {
+            isQuickViewPresented = true
             isDetailPresented = false
         }
     }
