@@ -10,6 +10,7 @@ struct ProductQuickView: View {
     let onClose: () -> Void
     let onSelectProduct: (StoreProduct) -> Void
     let onViewDetails: (StoreProduct) -> Void
+    let onAddToBag: (StoreProduct) -> Void
     let onToggleFavourite: (StoreProduct) -> Void
 
     @State private var activeProductID: Int?
@@ -23,7 +24,7 @@ struct ProductQuickView: View {
     var body: some View {
         GeometryReader { proxy in
             let cardWidth = min(proxy.size.width - 64, 520)
-            let cardHeight = proxy.size.height * 0.76
+            let cardHeight = proxy.size.height * 0.82
             let dragProgress = min(abs(verticalDrag) / max(proxy.size.height, 1), 1)
 
             ZStack(alignment: .top) {
@@ -50,6 +51,8 @@ struct ProductQuickView: View {
                                     cardHeight: cardHeight,
                                     isFavourite: isFavourite(item),
                                     namespace: namespace,
+                                    onViewDetails: { onViewDetails(item) },
+                                    onAddToBag: { onAddToBag(item) },
                                     onToggleFavourite: { onToggleFavourite(item) }
                                 )
                                 .frame(width: cardWidth, height: cardHeight)
@@ -225,6 +228,8 @@ private struct ProductQuickViewCard: View {
     let cardHeight: CGFloat
     let isFavourite: Bool
     let namespace: Namespace.ID
+    let onViewDetails: () -> Void
+    let onAddToBag: () -> Void
     let onToggleFavourite: () -> Void
 
     var body: some View {
@@ -258,16 +263,68 @@ private struct ProductQuickViewCard: View {
 
             RemoteProductImage(url: product.imageURL, contentMode: .fit)
                 .frame(maxWidth: .infinity)
-                .frame(height: max(220, cardHeight - 125))
-                .background(Color(.systemBackground))
+                .frame(height: cardHeight * 0.57)
+                .background(Color(.secondarySystemBackground))
                 .clipped()
                 .matchedGeometryEffect(
-                    id: "product-image-\(product.id)",
+                    id: "product-image-\\(product.id)",
                     in: namespace,
                     isSource: true
                 )
                 .accessibilityLabel(product.name)
                 .accessibilityHint("Swipe up to view product details")
+
+            HStack(alignment: .center) {
+                ProductPriceView(product: product, compact: false)
+                Spacer()
+                HStack(spacing: 6) {
+                    Image(systemName: "star")
+                    Text(product.rating, format: .number.precision(.fractionLength(1)))
+                }
+                .font(.system(size: 14, weight: .semibold))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 7))
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 14)
+
+            HStack {
+                Text("Color: Khaki")
+                    .font(.system(size: 14))
+                    .foregroundStyle(.primary)
+                Spacer()
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 14)
+
+            HStack(spacing: 12) {
+                Button(action: onViewDetails) {
+                    Text("View details")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(.primary)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 52)
+                        .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 7))
+                        .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color.primary, lineWidth: 1.5))
+                }
+                .buttonStyle(.plain)
+
+                Button(action: onAddToBag) {
+                    Text("Add to bag")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 52)
+                        .background(StoreStyle.merlot, in: RoundedRectangle(cornerRadius: 7))
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 4)
+            .padding(.bottom, 22)
+
         }
         .frame(height: cardHeight, alignment: .top)
         .background(Color(.systemBackground))
