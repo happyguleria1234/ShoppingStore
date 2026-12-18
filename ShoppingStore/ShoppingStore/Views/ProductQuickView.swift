@@ -98,7 +98,7 @@ struct ProductQuickView: View {
                         verticalDrag = dy > 0 ? dy : dy * 0.22
                     }
                     .onEnded { value in
-                        guard !isDismissing, !isOpeningDetails else { return }
+                        guard !isDismissing else { return }
                         let dx = abs(value.translation.width)
                         let dy = value.translation.height
                         guard abs(dy) > dx * 1.15 else {
