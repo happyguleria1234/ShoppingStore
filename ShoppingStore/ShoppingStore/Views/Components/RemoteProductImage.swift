@@ -3,7 +3,7 @@ import UIKit
 
 /// Cached remote product image shared by carousel cards and product details.
 struct RemoteProductImage: View {
-    enum ContentMode {
+    enum ContentMode: Equatable {
         case fit
         case fill
     }
