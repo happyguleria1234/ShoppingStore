@@ -17,7 +17,7 @@ struct ProductCardView: View {
                         .frame(maxWidth: .infinity).frame(height: 205).clipped()
                         .matchedGeometryEffect(id: "product-image-\(product.id)", in: namespace, isSource: true)
                 }.buttonStyle(.plain)
-                Button(action: onAddToBag) {
+                Button(action: onTap) {
                     Image(systemName: bagCount > 0 ? "checkmark" : "plus")
                         .font(.system(size: 14, weight: .medium)).foregroundStyle(.primary)
                         .frame(width: 34, height: 34).background(.white.opacity(0.95), in: Circle())
