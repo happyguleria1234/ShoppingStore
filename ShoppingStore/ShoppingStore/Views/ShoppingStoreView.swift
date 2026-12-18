@@ -36,7 +36,7 @@ struct ShoppingStoreView: View {
                     isFavourite: viewModel.favourites.contains(product.id),
                     namespace: productImageTransition,
                     searchText: $viewModel.searchText,
-                    onClose: viewModel.closeProduct,
+                    onClose: viewModel.closeDetails,
                     onAddToBag: { quantity in viewModel.addToBag(product, quantity: quantity) },
                     onAddRelatedToBag: { relatedProduct in viewModel.addToBag(relatedProduct) },
                     onToggleFavourite: { viewModel.toggleFavourite(product) }
