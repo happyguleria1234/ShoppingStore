@@ -4,8 +4,7 @@ struct ProductDetailView: View {
     let product: StoreProduct
     let isFavourite: Bool
     let namespace: Namespace.ID
-    @Binding var selectedTab: String
-    let bagCount: Int
+    @Binding var searchText: String
     let onClose: () -> Void
     let onAddToBag: (Int) -> Void
     let onAddRelatedToBag: (StoreProduct) -> Void
@@ -45,7 +44,6 @@ struct ProductDetailView: View {
                 }
                 .padding(.bottom, 20)
             }
-            StoreTabBar(selection: $selectedTab, bagCount: bagCount)
             bottomActionBar
         }
         .background(Color(.systemBackground))
@@ -63,7 +61,7 @@ struct ProductDetailView: View {
             }
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                Text("Search").foregroundStyle(.secondary)
+                TextField("Search", text: $searchText).foregroundStyle(.primary)
             }
             .font(.system(size: 14))
             .padding(.horizontal, 12)
