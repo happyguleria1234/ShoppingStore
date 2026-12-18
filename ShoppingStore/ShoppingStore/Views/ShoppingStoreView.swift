@@ -21,6 +21,7 @@ struct ShoppingStoreView: View {
                     product: product,
                     isFavourite: { viewModel.favourites.contains($0.id) },
                     namespace: productImageTransition,
+                    isDetailTransitionSource: viewModel.isDetailPresented,
                     onClose: viewModel.closeProduct,
                     onSelectProduct: viewModel.selectProduct,
                     onViewDetails: { viewModel.showDetails(for: $0) },
@@ -80,7 +81,7 @@ struct ShoppingStoreView: View {
                             isFavourite: viewModel.favourites.contains(product.id),
                             bagCount: viewModel.bag[product.id] ?? 0,
                             namespace: productImageTransition,
-                            isImageTransitionSource: !viewModel.isQuickViewPresented && !viewModel.isDetailPresented,
+                            isImageTransitionSource: !viewModel.isDetailPresented,
                             onTap: { viewModel.open(product) },
                             onAddToBag: { viewModel.addToBag(product) },
                             onToggleFavourite: { viewModel.toggleFavourite(product) }
