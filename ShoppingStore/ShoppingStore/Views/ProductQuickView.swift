@@ -70,7 +70,6 @@ struct ProductQuickView: View {
                         onViewDetails: { onViewDetails(item) },
                         onToggleFavourite: { onToggleFavourite(item) }
                     )
-                    .containerRelativeFrame(.horizontal, count: 1, spacing: 0)
                     .frame(width: width)
                     .id(item.id)
                 }
