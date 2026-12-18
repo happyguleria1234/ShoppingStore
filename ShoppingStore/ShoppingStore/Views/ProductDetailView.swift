@@ -15,6 +15,7 @@ struct ProductDetailView: View {
     @State private var quantity = 1
     @State private var galleryPage = 0
     @State private var showCompleteLook = false
+    @State private var dismissalDrag: CGFloat = 0
 
     private let sizes = ["XS", "S", "M", "L", "XL"]
     private let colorNames = ["Pink Floral", "Black", "Navy"]
@@ -48,6 +49,30 @@ struct ProductDetailView: View {
         }
         .background(Color(.systemBackground))
         .ignoresSafeArea(edges: .bottom)
+        // Pull the detail page down to return to the same Quick View card.
+        // The page follows the finger and either dismisses or springs back.
+        .offset(y: max(0, dismissalDrag))
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 12)
+                .onChanged { value in
+                    guard value.translation.height > 0 else { return }
+                    dismissalDrag = value.translation.height
+                }
+                .onEnded { value in
+                    let shouldDismiss = value.translation.height > 120 &&
+                        value.translation.height > abs(value.translation.width) * 1.15
+                    if shouldDismiss {
+                        withAnimation(.spring(response: 0.48, dampingFraction: 0.86)) {
+                            dismissalDrag = 0
+                            onClose()
+                        }
+                    } else {
+                        withAnimation(.interactiveSpring(response: 0.38, dampingFraction: 0.82)) {
+                            dismissalDrag = 0
+                        }
+                    }
+                }
+        )
         .sheet(isPresented: $showCompleteLook) {
             CompleteLookSheet(products: relatedProducts, onAddToBag: onAddRelatedToBag)
             .presentationDetents([.medium, .large])
