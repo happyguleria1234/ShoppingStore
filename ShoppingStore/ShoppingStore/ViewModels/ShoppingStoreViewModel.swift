@@ -41,7 +41,13 @@ final class ShoppingStoreViewModel: ObservableObject {
         }
     }
 
-    func showDetails() {
+    func selectProduct(_ product: StoreProduct) {
+        guard selectedProduct?.id != product.id else { return }
+        selectedProduct = product
+    }
+
+    func showDetails(for product: StoreProduct? = nil) {
+        if let product { selectedProduct = product }
         withAnimation(.spring(response: 0.52, dampingFraction: 0.88)) {
             isQuickViewPresented = false
             isDetailPresented = true
