@@ -24,6 +24,7 @@ struct ShoppingStoreView: View {
                     onClose: viewModel.closeProduct,
                     onSelectProduct: viewModel.selectProduct,
                     onViewDetails: { viewModel.showDetails(for: $0) },
+                    onAddToBag: { viewModel.addToBag($0) },
                     onToggleFavourite: viewModel.toggleFavourite
                 )
                 .zIndex(2)
