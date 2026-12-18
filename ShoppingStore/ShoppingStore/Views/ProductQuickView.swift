@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// A horizontally paged product preview with swipe-to-details and swipe-to-dismiss.
 struct ProductQuickView: View {
@@ -15,6 +16,7 @@ struct ProductQuickView: View {
     @State private var verticalDrag: CGFloat = 0
     @State private var isDismissing = false
     @State private var isOpeningDetails = false
+    @State private var backdropColor = Color(red: 0.22, green: 0.24, blue: 0.28)
 
     private let detailsSwipeThreshold: CGFloat = 85
     private let dismissSwipeThreshold: CGFloat = 130
@@ -28,13 +30,15 @@ struct ProductQuickView: View {
             ZStack(alignment: .top) {
                 LinearGradient(
                     colors: [
-                        Color(red: 0.10, green: 0.075, blue: 0.075),
-                        Color(red: 0.025, green: 0.035, blue: 0.065)
+                        backdropColor.opacity(0.92),
+                        backdropColor.opacity(0.58),
+                        backdropColor.opacity(0.34)
                     ],
-                    startPoint: .top,
-                    endPoint: .bottom
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
                 )
                 .ignoresSafeArea()
+                .animation(.easeInOut(duration: 0.35), value: backdropColor)
 
                 VStack(spacing: 0) {
                     header
@@ -47,7 +51,6 @@ struct ProductQuickView: View {
                                     cardHeight: cardHeight,
                                     isFavourite: isFavourite(item),
                                     namespace: namespace,
-                                    onViewDetails: { onViewDetails(item) },
                                     onToggleFavourite: { onToggleFavourite(item) }
                                 )
                                 .frame(width: cardWidth, height: cardHeight)
@@ -78,6 +81,11 @@ struct ProductQuickView: View {
             .onChange(of: product.id) { _, newID in
                 guard activeProductID != newID else { return }
                 activeProductID = newID
+            }
+            .task(id: activeProductID) {
+                guard let id = activeProductID,
+                      let activeProduct = products.first(where: { $0.id == id }) else { return }
+                await updateBackdrop(for: activeProduct)
             }
             // Vertical swipes are handled here; horizontal product paging remains
             // handled by the horizontal ScrollView.
@@ -127,6 +135,36 @@ struct ProductQuickView: View {
             verticalDrag = 0
             onViewDetails(selected)
         }
+    }
+
+    @MainActor
+    private func updateBackdrop(for product: StoreProduct) async {
+        guard let url = URL(string: product.imageURL),
+              let (data, _) = try? await URLSession.shared.data(from: url),
+              let image = UIImage(data: data),
+              let cgImage = image.cgImage else { return }
+
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        guard let context = CGContext(
+            data: nil,
+            width: 1,
+            height: 1,
+            bitsPerComponent: 8,
+            bytesPerRow: 4,
+            space: colorSpace,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return }
+
+        context.interpolationQuality = .low
+        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        guard let pixel = context.data else { return }
+        let components = pixel.assumingMemoryBound(to: UInt8.self)
+        let sampled = Color(
+            red: Double(components[0]) / 255,
+            green: Double(components[1]) / 255,
+            blue: Double(components[2]) / 255
+        )
+        backdropColor = sampled
     }
 
     private func resetDrag() {
@@ -179,7 +217,6 @@ private struct ProductQuickViewCard: View {
     let cardHeight: CGFloat
     let isFavourite: Bool
     let namespace: Namespace.ID
-    let onViewDetails: () -> Void
     let onToggleFavourite: () -> Void
 
     var body: some View {
@@ -211,19 +248,18 @@ private struct ProductQuickViewCard: View {
             .padding(.horizontal, 22)
             .padding(.bottom, 18)
 
-            Button(action: onViewDetails) {
-                RemoteProductImage(url: product.imageURL, contentMode: .fit)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: max(220, cardHeight - 125))
-                    .background(Color(.systemBackground))
-                    .clipped()
-                    .matchedGeometryEffect(
-                        id: "product-image-\(product.id)",
-                        in: namespace,
-                        isSource: true
-                    )
-            }
-            .buttonStyle(.plain)
+            RemoteProductImage(url: product.imageURL, contentMode: .fit)
+                .frame(maxWidth: .infinity)
+                .frame(height: max(220, cardHeight - 125))
+                .background(Color(.systemBackground))
+                .clipped()
+                .matchedGeometryEffect(
+                    id: "product-image-\(product.id)",
+                    in: namespace,
+                    isSource: true
+                )
+                .accessibilityLabel(product.name)
+                .accessibilityHint("Swipe up to view product details")
         }
         .frame(height: cardHeight, alignment: .top)
         .background(Color(.systemBackground))
