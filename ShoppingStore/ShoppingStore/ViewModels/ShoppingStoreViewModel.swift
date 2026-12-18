@@ -54,26 +54,28 @@ final class ShoppingStoreViewModel: ObservableObject {
         }
     }
 
-    /// Closes only the detail layer, revealing the same quick-view instance underneath.
+    /// Closing the full detail screen exits the entire product flow and
+    /// returns directly to the underlying product list (not the carousel).
     func closeDetails() {
-        // Ensure the carousel is visible again even if it was hidden by an
-        // earlier presentation state or a stale local build.
-        withAnimation(.spring(response: 0.48, dampingFraction: 0.86)) {
-            isQuickViewPresented = true
-            isDetailPresented = false
-        }
+        dismissProductFlow()
     }
 
+    /// Closes the quick view and any detail layer above it.
     func closeProduct() {
-        withAnimation(.spring(response: 0.5, dampingFraction: 0.88)) {
-            isQuickViewPresented = false
+        dismissProductFlow()
+    }
+
+    /// Keep the selected product alive during the hero dismissal animation,
+    /// then clear it only after SwiftUI reports that the transition completed.
+    private func dismissProductFlow() {
+        withAnimation(
+            .spring(response: 0.48, dampingFraction: 0.88),
+            completionCriteria: .logicallyComplete
+        ) {
             isDetailPresented = false
-        }
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(550))
-            if !isQuickViewPresented && !isDetailPresented {
-                selectedProduct = nil
-            }
+            isQuickViewPresented = false
+        } completion: {
+            self.selectedProduct = nil
         }
     }
 
