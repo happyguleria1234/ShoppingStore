@@ -148,7 +148,8 @@ private final class ProductImageLoader: ObservableObject {
     private var activeURL: String?
 
     func load(urlString: String) async {
-        guard activeURL != urlString else { return }
+        // Retry a previous failure when the view becomes visible again.
+        guard activeURL != urlString || (image == nil && !isLoading) else { return }
 
         activeURL = urlString
         image = nil
