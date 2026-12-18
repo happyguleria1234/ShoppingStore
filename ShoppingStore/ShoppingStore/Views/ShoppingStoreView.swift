@@ -27,7 +27,10 @@ struct ShoppingStoreView: View {
                     onToggleFavourite: viewModel.toggleFavourite
                 )
                 .zIndex(2)
-                .transition(.opacity)
+                .transition(.asymmetric(
+                    insertion: .move(edge: .bottom).combined(with: .opacity),
+                    removal: .move(edge: .bottom).combined(with: .opacity)
+                ))
             }
 
             if let product = viewModel.selectedProduct, viewModel.isDetailPresented {
@@ -42,7 +45,9 @@ struct ShoppingStoreView: View {
                     onToggleFavourite: { viewModel.toggleFavourite(product) }
                 )
                 .zIndex(3)
-                .transition(.opacity)
+                // The shared product image drives the hero transition.
+                // Keep the detail container stable to avoid a competing fade.
+                .transition(.identity)
             }
         }
         .background(Color(.systemBackground))
@@ -52,9 +57,7 @@ struct ShoppingStoreView: View {
         .sheet(isPresented: $viewModel.isAssistantPresented) {
             AssistantSheet().presentationDetents([.medium, .large])
         }
-        .animation(.spring(response: 0.5, dampingFraction: 0.86), value: viewModel.isQuickViewPresented)
-        .animation(.spring(response: 0.52, dampingFraction: 0.88), value: viewModel.isDetailPresented)
-    }
+            }
 
     private var storeContent: some View {
         VStack(spacing: 0) {
