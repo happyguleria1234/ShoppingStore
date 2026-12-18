@@ -54,6 +54,14 @@ final class ShoppingStoreViewModel: ObservableObject {
         }
     }
 
+    /// A downward drag on details returns to the same carousel card.
+    func returnToQuickView() {
+        withAnimation(.spring(response: 0.48, dampingFraction: 0.88)) {
+            isDetailPresented = false
+            isQuickViewPresented = true
+        }
+    }
+
     /// Closing the full detail screen exits the entire product flow and
     /// returns directly to the underlying product list (not the carousel).
     func closeDetails() {
