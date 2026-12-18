@@ -7,6 +7,7 @@ struct ProductQuickView: View {
     let product: StoreProduct
     let isFavourite: (StoreProduct) -> Bool
     let namespace: Namespace.ID
+    let isDetailTransitionSource: Bool
     let onClose: () -> Void
     let onSelectProduct: (StoreProduct) -> Void
     let onViewDetails: (StoreProduct) -> Void
@@ -250,7 +251,7 @@ private struct ProductQuickViewCard: View {
                 .matchedGeometryEffect(
                     id: "product-image-\\(product.id)",
                     in: namespace,
-                    isSource: true
+                    isSource: isDetailTransitionSource
                 )
                 .accessibilityLabel(product.name)
                 .accessibilityHint("Swipe up to view product details")
