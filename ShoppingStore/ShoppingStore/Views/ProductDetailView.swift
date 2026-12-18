@@ -1,5 +1,12 @@
 import SwiftUI
 
+private struct DetailScrollOffsetKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
+    }
+}
+
 struct ProductDetailView: View {
     let product: StoreProduct
     let isFavourite: Bool
@@ -16,6 +23,7 @@ struct ProductDetailView: View {
     @State private var galleryPage = 0
     @State private var showCompleteLook = false
     @State private var dismissalDrag: CGFloat = 0
+    @State private var scrollContentOffset: CGFloat = 0
 
     private let sizes = ["XS", "S", "M", "L", "XL"]
     private let colorNames = ["Pink Floral", "Black", "Navy"]
@@ -44,7 +52,17 @@ struct ProductDetailView: View {
                     DetailDisclosureRow(title: "Ratings & reviews", subtitle: "\(product.reviewCount) customer reviews")
                 }
                 .padding(.bottom, 20)
+                .background {
+                    GeometryReader { geometry in
+                        Color.clear.preference(
+                            key: DetailScrollOffsetKey.self,
+                            value: geometry.frame(in: .named("detailScroll")).minY
+                        )
+                    }
+                }
             }
+            .coordinateSpace(name: "detailScroll")
+            .onPreferenceChange(DetailScrollOffsetKey.self) { scrollContentOffset = $0 }
             bottomActionBar
         }
         .background(Color(.systemBackground))
@@ -55,14 +73,29 @@ struct ProductDetailView: View {
         .simultaneousGesture(
             DragGesture(minimumDistance: 12)
                 .onChanged { value in
-                    guard value.translation.height > 0 else { return }
+                    // The detail page scrolls normally. Pull-to-close activates
+                    // only when its content is already at the top.
+                    guard scrollContentOffset >= -2,
+                          value.translation.height > 0,
+                          value.translation.height > abs(value.translation.width) * 1.15 else { return }
                     dismissalDrag = value.translation.height
                 }
                 .onEnded { value in
-                    let shouldDismiss = value.translation.height > 120 &&
-                        value.translation.height > abs(value.translation.width) * 1.15
+                    guard scrollContentOffset >= -2,
+                          value.translation.height > 0,
+                          value.translation.height > abs(value.translation.width) * 1.15 else {
+                        withAnimation(.interactiveSpring(response: 0.38, dampingFraction: 0.82)) {
+                            dismissalDrag = 0
+                        }
+                        return
+                    }
+
+                    let shouldDismiss = value.translation.height > 120 ||
+                        value.predictedEndTranslation.height > 220
                     if shouldDismiss {
                         withAnimation(.spring(response: 0.48, dampingFraction: 0.86)) {
+                            dismissalDrag = UIScreen.main.bounds.height
+                        } completion: {
                             dismissalDrag = 0
                             onClose()
                         }
