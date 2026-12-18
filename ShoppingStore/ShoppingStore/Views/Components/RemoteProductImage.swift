@@ -1,8 +1,7 @@
 import SwiftUI
-import Combine
 import UIKit
 
-/// Cached remote product image shared by carousel cards and product details.
+/// Displays a remote product image using one shared memory + URL cache.
 struct RemoteProductImage: View {
     enum ContentMode: Equatable {
         case fit
@@ -17,13 +16,11 @@ struct RemoteProductImage: View {
     var body: some View {
         Group {
             if let image = loader.image {
-                GeometryReader { proxy in
-                    Image(uiImage: image)
-                        .resizable()
-                        .aspectRatio(contentMode: contentMode == .fit ? .fit : .fill)
-                        .frame(width: proxy.size.width, height: proxy.size.height)
-                        .clipped()
-                }
+                Image(uiImage: image)
+                    .resizable()
+                    .aspectRatio(contentMode: contentMode == .fit ? .fit : .fill)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
             } else if loader.isLoading {
                 ZStack {
                     Color(.secondarySystemBackground)
@@ -36,9 +33,8 @@ struct RemoteProductImage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.secondarySystemBackground))
         .clipped()
-        .accessibilityHidden(true)
         .task(id: url) {
-            await loader.load(url: url)
+            await loader.load(urlString: url)
         }
     }
 
@@ -52,79 +48,133 @@ struct RemoteProductImage: View {
     }
 }
 
-/// Memory cache and lightweight prefetching prevent blank cards while paging.
+// MARK: - Shared image pipeline
+
 @MainActor
 final class ProductImageCache {
     static let shared = ProductImageCache()
 
-    private let cache = NSCache<NSURL, UIImage>()
+    private let memoryCache = NSCache<NSURL, UIImage>()
+    private let session: URLSession
     private var inFlight: [URL: Task<UIImage?, Never>] = [:]
+    private var prefetchTasks: [URL: Task<Void, Never>] = [:]
 
     private init() {
-        cache.countLimit = 80
-        cache.totalCostLimit = 100 * 1024 * 1024
+        memoryCache.countLimit = 100
+        memoryCache.totalCostLimit = 140 * 1024 * 1024
+
+        let configuration = URLSessionConfiguration.default
+        configuration.requestCachePolicy = .useProtocolCachePolicy
+        configuration.urlCache = URLCache(
+            memoryCapacity: 40 * 1024 * 1024,
+            diskCapacity: 250 * 1024 * 1024,
+            diskPath: "ProductImageURLCache"
+        )
+        configuration.timeoutIntervalForRequest = 20
+        configuration.timeoutIntervalForResource = 45
+        session = URLSession(configuration: configuration)
     }
 
     func image(for url: URL) async -> UIImage? {
         let key = url as NSURL
-        if let cached = cache.object(forKey: key) { return cached }
 
-        if let task = inFlight[url] {
-            return await task.value
+        if let cachedImage = memoryCache.object(forKey: key) {
+            return cachedImage
         }
 
-        let task = Task<UIImage?, Never> {
+        if let existingTask = inFlight[url] {
+            return await existingTask.value
+        }
+
+        let requestTask = Task<UIImage?, Never> {
             defer { inFlight[url] = nil }
+
             do {
                 var request = URLRequest(url: url)
                 request.cachePolicy = .returnCacheDataElseLoad
-                request.timeoutInterval = 25
-                let (data, response) = try await URLSession.shared.data(for: request)
-                guard let response = response as? HTTPURLResponse,
-                      (200...299).contains(response.statusCode),
-                      let image = UIImage(data: data) else { return nil }
-                cache.setObject(image, forKey: key, cost: data.count)
-                return image
+                request.setValue("image/*", forHTTPHeaderField: "Accept")
+
+                let (data, response) = try await session.data(for: request)
+
+                guard
+                    let httpResponse = response as? HTTPURLResponse,
+                    (200...299).contains(httpResponse.statusCode),
+                    let mimeType = httpResponse.mimeType,
+                    mimeType.hasPrefix("image/"),
+                    let decodedImage = UIImage(data: data)
+                else {
+                    return nil
+                }
+
+                memoryCache.setObject(decodedImage, forKey: key, cost: data.count)
+                return decodedImage
             } catch {
                 return nil
             }
         }
-        inFlight[url] = task
-        return await task.value
+
+        inFlight[url] = requestTask
+        return await requestTask.value
     }
 
+    /// Keeps adjacent-card requests alive and shares them with visible image views.
     func prefetch(_ strings: [String]) {
         for string in strings {
-            guard let url = URL(string: string),
-                  cache.object(forKey: url as NSURL) == nil,
-                  inFlight[url] == nil else { continue }
-            let task = Task { [weak self] in
-                _ = await self?.image(for: url)
+            guard
+                let url = URL(string: string),
+                url.scheme == "https" || url.scheme == "http",
+                memoryCache.object(forKey: url as NSURL) == nil,
+                inFlight[url] == nil,
+                prefetchTasks[url] == nil
+            else {
+                continue
             }
-            // Retain prefetch tasks through the in-flight image task.
-            _ = task
+
+            let task = Task { [weak self] in
+                guard let self else { return }
+                _ = await self.image(for: url)
+                self.prefetchTasks[url] = nil
+            }
+            prefetchTasks[url] = task
         }
     }
 }
+
+// MARK: - Per-view loading state
 
 @MainActor
 private final class ProductImageLoader: ObservableObject {
     @Published private(set) var image: UIImage?
     @Published private(set) var isLoading = false
 
-    func load(url string: String) async {
+    private var activeURL: String?
+
+    func load(urlString: String) async {
+        guard activeURL != urlString else { return }
+
+        activeURL = urlString
+        image = nil
         isLoading = true
-        guard let url = URL(string: string) else {
+
+        defer {
+            if activeURL == urlString {
+                isLoading = false
+            }
+        }
+
+        guard
+            let url = URL(string: urlString),
+            url.scheme == "https" || url.scheme == "http"
+        else {
             image = nil
-            isLoading = false
             return
         }
 
-        if let cached = await ProductImageCache.shared.image(for: url) {
-            image = cached
-        } else {
-            image = nil
-        }
-        isLoading = false
+        let loadedImage = await ProductImageCache.shared.image(for: url)
+
+        // A recycled LazyHStack cell may have been assigned a different URL
+        // while the previous request was suspended.
+        guard activeURL == urlString, !Task.isCancelled else { return }
+        image = loadedImage
     }
 }
