@@ -15,7 +15,6 @@ struct ProductQuickView: View {
     @State private var activeProductID: Int?
     @State private var verticalDrag: CGFloat = 0
     @State private var isDismissing = false
-    @State private var isOpeningDetails = false
     @State private var backdropColor = Color(red: 0.22, green: 0.24, blue: 0.28)
 
     private let detailsSwipeThreshold: CGFloat = 85
@@ -92,7 +91,7 @@ struct ProductQuickView: View {
             .simultaneousGesture(
                 DragGesture(minimumDistance: 12, coordinateSpace: .local)
                     .onChanged { value in
-                        guard !isDismissing, !isOpeningDetails else { return }
+                        guard !isDismissing else { return }
                         let dx = abs(value.translation.width)
                         let dy = value.translation.height
                         guard abs(dy) > dx * 1.15 else { return }
@@ -127,7 +126,6 @@ struct ProductQuickView: View {
             return
         }
 
-        isOpeningDetails = true
         // Trigger the detail layer and reset the interactive drag in one
         // transaction so matchedGeometryEffect can animate the product image
         // directly from this card into the detail gallery.
@@ -144,6 +142,16 @@ struct ProductQuickView: View {
               let image = UIImage(data: data),
               let cgImage = image.cgImage else { return }
 
+        // Sample the central garment area instead of the full image so a
+        // white studio background does not wash out the extracted color.
+        let cropRect = CGRect(
+            x: CGFloat(cgImage.width) * 0.25,
+            y: CGFloat(cgImage.height) * 0.25,
+            width: CGFloat(cgImage.width) * 0.5,
+            height: CGFloat(cgImage.height) * 0.5
+        )
+        let sampleImage = cgImage.cropping(to: cropRect) ?? cgImage
+
         let colorSpace = CGColorSpaceCreateDeviceRGB()
         guard let context = CGContext(
             data: nil,
@@ -156,7 +164,7 @@ struct ProductQuickView: View {
         ) else { return }
 
         context.interpolationQuality = .low
-        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        context.draw(sampleImage, in: CGRect(x: 0, y: 0, width: 1, height: 1))
         guard let pixel = context.data else { return }
         let components = pixel.assumingMemoryBound(to: UInt8.self)
         let sampled = Color(
