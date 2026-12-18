@@ -1,23 +1,46 @@
 import SwiftUI
 
 struct CompleteLookSheet: View {
+    let products: [StoreProduct]
+    let onAddToBag: (StoreProduct) -> Void
+
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Complete the look").font(.system(size: 22, weight: .bold))
-                Text("Pieces selected to pair with this item.").font(.system(size: 14)).foregroundStyle(.secondary)
-                HStack(spacing: 12) {
-                    Image(systemName: "handbag").font(.system(size: 30))
-                        .frame(width: 76, height: 90).background(Color(.secondarySystemBackground))
-                    VStack(alignment: .leading) {
-                        Text("Accessories edit").font(.system(size: 14, weight: .semibold))
-                        Text("Suggested styling pieces").font(.system(size: 12)).foregroundStyle(.secondary)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Complete the look")
+                        .font(.system(size: 22, weight: .bold))
+                    Text("Style this item with pieces selected for you.")
+                        .font(.system(size: 14))
+                        .foregroundStyle(.secondary)
+
+                    ForEach(products) { product in
+                        HStack(spacing: 12) {
+                            RemoteProductImage(url: product.imageURL)
+                                .frame(width: 86, height: 112)
+                                .clipShape(RoundedRectangle(cornerRadius: 7))
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(product.brand)
+                                    .font(.system(size: 12, weight: .semibold))
+                                Text(product.name)
+                                    .font(.system(size: 12))
+                                    .lineLimit(2)
+                                ProductPriceView(product: product, compact: true)
+                            }
+                            Spacer(minLength: 4)
+                            Button { onAddToBag(product) } label: {
+                                Image(systemName: "plus")
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundStyle(.primary)
+                                    .frame(width: 34, height: 34)
+                                    .overlay(Circle().stroke(Color(.separator)))
+                            }
+                        }
+                        .padding(.vertical, 4)
                     }
-                    Spacer()
                 }
-                Spacer()
+                .padding(20)
             }
-            .padding(20)
             .navigationTitle("Style it your way")
             .navigationBarTitleDisplayMode(.inline)
         }
