@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Horizontal, peekable product carousel presented over the dimmed catalogue.
+/// Full-screen quick-view overlay with a horizontally paging product carousel.
 struct ProductQuickView: View {
     let products: [StoreProduct]
     let product: StoreProduct
@@ -14,10 +14,13 @@ struct ProductQuickView: View {
     @State private var activeProductID: Int?
 
     var body: some View {
-        GeometryReader { geometry in
-            ZStack(alignment: .top) {
+        GeometryReader { proxy in
+            let cardWidth = min(proxy.size.width - 40, 520)
+            let cardHeight = max(420, proxy.size.height - 150)
+
+            ZStack {
                 LinearGradient(
-                    colors: [Color(red: 0.13, green: 0.09, blue: 0.08), Color(red: 0.035, green: 0.055, blue: 0.10)],
+                    colors: [Color(red: 0.10, green: 0.075, blue: 0.075), Color(red: 0.025, green: 0.035, blue: 0.065)],
                     startPoint: .top,
                     endPoint: .bottom
                 )
@@ -25,22 +28,56 @@ struct ProductQuickView: View {
 
                 VStack(spacing: 0) {
                     header
-                    carousel(width: geometry.size.width - 58)
+                    ScrollView(.horizontal) {
+                        LazyHStack(spacing: 14) {
+                            ForEach(products) { item in
+                                ProductQuickViewCard(
+                                    product: item,
+                                    cardHeight: cardHeight,
+                                    isFavourite: isFavourite(item),
+                                    namespace: namespace,
+                                    onViewDetails: { onViewDetails(item) },
+                                    onToggleFavourite: { onToggleFavourite(item) }
+                                )
+                                .frame(width: cardWidth, height: cardHeight)
+                                .id(item.id)
+                            }
+                        }
+                        .scrollTargetLayout()
+                        .padding(.horizontal, (proxy.size.width - cardWidth) / 2)
+                    }
+                    .scrollIndicators(.hidden)
+                    .scrollTargetBehavior(.viewAligned)
+                    .scrollPosition(id: $activeProductID)
+                    .onChange(of: activeProductID) { _, newID in
+                        guard let newID,
+                              let selected = products.first(where: { $0.id == newID }) else { return }
+                        onSelectProduct(selected)
+                    }
+                    Spacer(minLength: 0)
                 }
-                .padding(.top, 8)
+                .padding(.top, 6)
             }
+            .frame(width: proxy.size.width, height: proxy.size.height)
             .onAppear { activeProductID = product.id }
+            .onChange(of: product.id) { _, newID in
+                guard activeProductID != newID else { return }
+                withAnimation(.snappy(duration: 0.3)) {
+                    activeProductID = newID
+                }
+            }
         }
+        .ignoresSafeArea()
     }
 
     private var header: some View {
         HStack {
             Button(action: onClose) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 17, weight: .medium))
+                    .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 42, height: 42)
-                    .background(.white.opacity(0.28), in: Circle())
+                    .background(.white.opacity(0.18), in: Circle())
             }
             Spacer()
             VStack(spacing: 3) {
@@ -49,46 +86,20 @@ struct ProductQuickView: View {
                     .foregroundStyle(.white)
                 Text("\(products.count) items")
                     .font(.system(size: 12))
-                    .foregroundStyle(.white.opacity(0.8))
+                    .foregroundStyle(.white.opacity(0.72))
             }
             Spacer()
             Color.clear.frame(width: 42, height: 42)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 4)
-        .padding(.bottom, 28)
-    }
-
-    private func carousel(width: CGFloat) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(spacing: 12) {
-                ForEach(products) { item in
-                    ProductQuickViewCard(
-                        product: item,
-                        isFavourite: isFavourite(item),
-                        namespace: namespace,
-                        onViewDetails: { onViewDetails(item) },
-                        onToggleFavourite: { onToggleFavourite(item) }
-                    )
-                    .frame(width: width)
-                    .id(item.id)
-                }
-            }
-            .scrollTargetLayout()
-            .padding(.horizontal, 29)
-        }
-        .scrollTargetBehavior(.viewAligned)
-        .scrollPosition(id: $activeProductID)
-        .onChange(of: activeProductID) { _, newID in
-            guard let newID,
-                  let newProduct = products.first(where: { $0.id == newID }) else { return }
-            onSelectProduct(newProduct)
-        }
+        .padding(.horizontal, 18)
+        .padding(.top, 8)
+        .padding(.bottom, 18)
     }
 }
 
 private struct ProductQuickViewCard: View {
     let product: StoreProduct
+    let cardHeight: CGFloat
     let isFavourite: Bool
     let namespace: Namespace.ID
     let onViewDetails: () -> Void
@@ -100,7 +111,7 @@ private struct ProductQuickViewCard: View {
                 .fill(Color(.systemGray3))
                 .frame(width: 38, height: 5)
                 .padding(.top, 9)
-                .padding(.bottom, 10)
+                .padding(.bottom, 8)
 
             HStack(spacing: 10) {
                 Text(product.name)
@@ -109,22 +120,23 @@ private struct ProductQuickViewCard: View {
                 Spacer(minLength: 2)
                 ShareLink(item: "\(product.brand) — \(product.name)") {
                     Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 19, weight: .medium))
+                        .font(.system(size: 18, weight: .medium))
                         .foregroundStyle(.primary)
                 }
                 Button(action: onToggleFavourite) {
                     Image(systemName: isFavourite ? "heart.fill" : "heart")
-                        .font(.system(size: 21, weight: .medium))
+                        .font(.system(size: 20, weight: .medium))
                         .foregroundStyle(isFavourite ? .red : .primary)
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(.vertical, 10)
 
             Button(action: onViewDetails) {
-                RemoteProductImage(url: product.imageURL)
+                RemoteProductImage(url: product.imageURL, contentMode: .fit)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 540)
+                    .frame(height: cardHeight - 78)
+                    .background(Color(.systemBackground))
                     .clipped()
                     .matchedGeometryEffect(
                         id: "product-image-\(product.id)",
@@ -134,12 +146,9 @@ private struct ProductQuickViewCard: View {
             }
             .buttonStyle(.plain)
         }
+        .frame(height: cardHeight, alignment: .top)
         .background(Color(.systemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-        .overlay(alignment: .bottom) {
-            LinearGradient(colors: [.clear, .black.opacity(0.04)], startPoint: .top, endPoint: .bottom)
-                .frame(height: 18)
-                .allowsHitTesting(false)
-        }
+        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .shadow(color: .black.opacity(0.22), radius: 22, y: 12)
     }
 }
