@@ -35,8 +35,7 @@ struct ShoppingStoreView: View {
                     product: product,
                     isFavourite: viewModel.favourites.contains(product.id),
                     namespace: productImageTransition,
-                    selectedTab: $viewModel.selectedTab,
-                    bagCount: viewModel.bagItemCount,
+                    searchText: $viewModel.searchText,
                     onClose: viewModel.closeProduct,
                     onAddToBag: { quantity in viewModel.addToBag(product, quantity: quantity) },
                     onAddRelatedToBag: viewModel.addToBag,
@@ -87,7 +86,6 @@ struct ShoppingStoreView: View {
                 .padding(.top, 14)
                 .padding(.bottom, 24)
             }
-            StoreTabBar(selection: $viewModel.selectedTab, bagCount: viewModel.bagItemCount)
         }
     }
 }
