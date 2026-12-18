@@ -148,7 +148,7 @@ private struct ProductQuickViewCard: View {
                     .matchedGeometryEffect(
                         id: "product-image-\(product.id)",
                         in: namespace,
-                        isSource: false
+                        isSource: true
                     )
             }
             .buttonStyle(.plain)
