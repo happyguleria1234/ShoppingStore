@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Full-screen quick-view overlay with a horizontally paging product carousel.
+/// A compact, swipeable product preview that expands into the product detail page.
 struct ProductQuickView: View {
     let products: [StoreProduct]
     let product: StoreProduct
@@ -15,12 +15,17 @@ struct ProductQuickView: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let cardWidth = min(proxy.size.width - 40, 520)
-            let cardHeight = max(420, proxy.size.height - 150)
+            let cardWidth = min(proxy.size.width - 64, 520)
+            // The preview begins around the lower third of the screen.
+            // An upward swipe expands it into the full product detail view.
+            let cardHeight = proxy.size.height * 0.76
 
-            ZStack {
+            ZStack(alignment: .top) {
                 LinearGradient(
-                    colors: [Color(red: 0.10, green: 0.075, blue: 0.075), Color(red: 0.025, green: 0.035, blue: 0.065)],
+                    colors: [
+                        Color(red: 0.10, green: 0.075, blue: 0.075),
+                        Color(red: 0.025, green: 0.035, blue: 0.065)
+                    ],
                     startPoint: .top,
                     endPoint: .bottom
                 )
@@ -56,7 +61,7 @@ struct ProductQuickView: View {
                     }
                     Spacer(minLength: 0)
                 }
-                .padding(.top, 6)
+                .padding(.top, proxy.size.height * 0.105)
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
             .onAppear { activeProductID = product.id }
@@ -74,26 +79,26 @@ struct ProductQuickView: View {
         HStack {
             Button(action: onClose) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 42, height: 42)
-                    .background(.white.opacity(0.18), in: Circle())
+                    .font(.system(size: 19, weight: .medium))
+                    .foregroundStyle(.black)
+                    .frame(width: 46, height: 46)
+                    .background(.white.opacity(0.48), in: Circle())
+                    .overlay(Circle().stroke(.white.opacity(0.35), lineWidth: 1))
             }
             Spacer()
             VStack(spacing: 3) {
                 Text("Women's Dresses")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(.white)
                 Text("\(products.count) items")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.white.opacity(0.72))
+                    .font(.system(size: 14))
+                    .foregroundStyle(.white.opacity(0.82))
             }
             Spacer()
-            Color.clear.frame(width: 42, height: 42)
+            Color.clear.frame(width: 46, height: 46)
         }
-        .padding(.horizontal, 18)
-        .padding(.top, 8)
-        .padding(.bottom, 18)
+        .padding(.horizontal, 20)
+        .padding(.bottom, 38)
     }
 }
 
@@ -109,33 +114,35 @@ private struct ProductQuickViewCard: View {
         VStack(spacing: 0) {
             Capsule()
                 .fill(Color(.systemGray3))
-                .frame(width: 38, height: 5)
-                .padding(.top, 9)
-                .padding(.bottom, 8)
+                .frame(width: 58, height: 7)
+                .padding(.top, 15)
+                .padding(.bottom, 25)
 
-            HStack(spacing: 10) {
+            HStack(spacing: 14) {
                 Text(product.name)
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.system(size: 18, weight: .regular))
                     .lineLimit(1)
                 Spacer(minLength: 2)
                 ShareLink(item: "\(product.brand) — \(product.name)") {
                     Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 18, weight: .medium))
+                        .font(.system(size: 24, weight: .medium))
                         .foregroundStyle(.primary)
+                        .frame(width: 38, height: 42)
                 }
                 Button(action: onToggleFavourite) {
                     Image(systemName: isFavourite ? "heart.fill" : "heart")
-                        .font(.system(size: 20, weight: .medium))
+                        .font(.system(size: 27, weight: .medium))
                         .foregroundStyle(isFavourite ? .red : .primary)
+                        .frame(width: 38, height: 42)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 22)
+            .padding(.bottom, 18)
 
             Button(action: onViewDetails) {
                 RemoteProductImage(url: product.imageURL, contentMode: .fit)
                     .frame(maxWidth: .infinity)
-                    .frame(height: cardHeight - 78)
+                    .frame(height: max(220, cardHeight - 125))
                     .background(Color(.systemBackground))
                     .clipped()
                     .matchedGeometryEffect(
@@ -148,7 +155,18 @@ private struct ProductQuickViewCard: View {
         }
         .frame(height: cardHeight, alignment: .top)
         .background(Color(.systemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 38, style: .continuous))
         .shadow(color: .black.opacity(0.22), radius: 22, y: 12)
+        // A vertical upward swipe expands this card into the detail screen.
+        // Horizontal gestures are left to the carousel's paging scroll view.
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 24)
+                .onEnded { value in
+                    let dx = abs(value.translation.width)
+                    let dy = value.translation.height
+                    guard dy < -70, abs(dy) > dx * 1.25 else { return }
+                    onViewDetails()
+                }
+        )
     }
 }
