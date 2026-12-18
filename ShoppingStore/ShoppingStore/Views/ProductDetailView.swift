@@ -23,6 +23,10 @@ struct ProductDetailView: View {
         Color(red: 0.12, green: 0.19, blue: 0.34)
     ]
 
+    private var relatedProducts: [StoreProduct] {
+        StoreProduct.samples.filter { $0.id != product.id }.prefix(3).map { $0 }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             ScrollView(showsIndicators: false) {
@@ -37,7 +41,8 @@ struct ProductDetailView: View {
                     DetailDisclosureRow(title: "Product details", subtitle: "Description, fit and fabric")
                     DetailDisclosureRow(title: "Shipping & returns", subtitle: "Delivery options and return information")
                     DetailDisclosureRow(title: "Ratings & reviews", subtitle: "\(product.reviewCount) customer reviews")
-                }.padding(.bottom, 20)
+                }
+                .padding(.bottom, 20)
             }
             StoreTabBar(selection: $selectedTab, bagCount: bagCount)
             bottomActionBar
@@ -45,7 +50,10 @@ struct ProductDetailView: View {
         .background(Color(.systemBackground))
         .ignoresSafeArea(edges: .bottom)
         .sheet(isPresented: $showCompleteLook) {
-            CompleteLookSheet().presentationDetents([.medium, .large])
+            CompleteLookSheet(products: relatedProducts) { relatedProduct in
+                onAddToBag(1)
+            }
+            .presentationDetents([.medium, .large])
         }
     }
 
@@ -58,7 +66,9 @@ struct ProductDetailView: View {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
                 Text("Search").foregroundStyle(.secondary)
             }
-            .font(.system(size: 14)).padding(.horizontal, 12).frame(height: 38)
+            .font(.system(size: 14))
+            .padding(.horizontal, 12)
+            .frame(height: 38)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color(.secondarySystemBackground), in: Capsule())
             Image(systemName: "sparkles").foregroundStyle(StoreStyle.merlot)
@@ -70,25 +80,39 @@ struct ProductDetailView: View {
                     .foregroundStyle(isFavourite ? .red : .primary)
             }
         }
-        .font(.system(size: 19)).padding(.horizontal, 18).padding(.top, 10).padding(.bottom, 16)
+        .font(.system(size: 19))
+        .padding(.horizontal, 18)
+        .padding(.top, 10)
+        .padding(.bottom, 16)
     }
 
     private var productHeading: some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(product.brand).font(.system(size: 16, weight: .semibold))
-            Text(product.name).font(.system(size: 15))
-        }.padding(.horizontal, 20).padding(.bottom, 15)
+            Text(product.name + (product.isMacysExclusive ? ", Macy's Exclusive" : ""))
+                .font(.system(size: 14))
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 10)
     }
 
     private var gallery: some View {
         ZStack(alignment: .bottomLeading) {
             TabView(selection: $galleryPage) {
-                galleryImage.tag(0)
-                RemoteProductImage(url: product.imageURL).frame(height: 470).tag(1)
-                RemoteProductImage(url: StoreProduct.samples[product.id % StoreProduct.samples.count].imageURL)
-                    .frame(height: 470).tag(2)
+                ForEach(Array(product.galleryImageURLs.enumerated()), id: \.offset) { index, imageURL in
+                    RemoteProductImage(url: imageURL)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 470)
+                        .clipped()
+                        .matchedGeometryEffect(
+                            id: index == 0 ? "product-image-\(product.id)" : "gallery-\(product.id)-\(index)",
+                            in: namespace,
+                            isSource: false
+                        )
+                        .tag(index)
+                }
             }
-            .tabViewStyle(.page(indexDisplayMode: .automatic))
+            .tabViewStyle(.page(indexDisplayMode: product.galleryImageURLs.count > 1 ? .automatic : .never))
             .frame(height: 470)
 
             Button { showCompleteLook = true } label: {
@@ -97,29 +121,50 @@ struct ProductDetailView: View {
                     Text("Complete the look").font(.system(size: 13, weight: .semibold))
                     Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold))
                 }
-                .foregroundStyle(.primary).padding(.horizontal, 12).padding(.vertical, 10)
+                .foregroundStyle(.primary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 7))
             }
-            .padding(.leading, 14).padding(.bottom, 12)
+            .padding(.leading, 14)
+            .padding(.bottom, 12)
+
+            if product.isTrending {
+                VStack(spacing: 3) {
+                    Text("Trending").font(.system(size: 11, weight: .bold))
+                    Text("85 bought recently").font(.system(size: 10))
+                }
+                .padding(.horizontal, 15)
+                .padding(.vertical, 8)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                .allowsHitTesting(false)
+            }
         }
     }
 
-    private var galleryImage: some View {
-        RemoteProductImage(url: product.imageURL)
-            .frame(maxWidth: .infinity).frame(height: 470).clipped()
-            .matchedGeometryEffect(id: "product-image-\(product.id)", in: namespace, isSource: false)
-    }
-
     private var priceAndRating: some View {
-        HStack {
-            ProductPriceView(product: product, compact: false)
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 5) {
+                if product.isOnOffer {
+                    Text("LIMITED-TIME SPECIAL")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(StoreStyle.merlot)
+                }
+                ProductPriceView(product: product, compact: false)
+            }
             Spacer()
             HStack(spacing: 6) {
                 Image(systemName: "star")
                 Text(product.rating, format: .number.precision(.fractionLength(1)))
-            }.font(.system(size: 16, weight: .medium)).padding(9)
-                .background(Color(.secondarySystemBackground))
-        }.padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 22)
+            }
+            .font(.system(size: 15, weight: .semibold))
+            .padding(9)
+            .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 7))
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 14)
+        .padding(.bottom, 22)
     }
 
     private var colorSelector: some View {
@@ -132,10 +177,13 @@ struct ProductDetailView: View {
                     } label: {
                         Circle().fill(swatches[index]).frame(width: 42, height: 42).padding(3)
                             .overlay(Circle().stroke(selectedColor == index ? StoreStyle.merlot : Color(.separator), lineWidth: selectedColor == index ? 2 : 1))
-                    }.accessibilityLabel(colorNames[index])
+                    }
+                    .accessibilityLabel(colorNames[index])
                 }
             }
-        }.padding(.horizontal, 20).padding(.bottom, 24)
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 24)
     }
 
     private var sizeSelector: some View {
@@ -155,7 +203,9 @@ struct ProductDetailView: View {
                     }
                 }
             }
-        }.padding(.horizontal, 20).padding(.bottom, 22)
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 22)
     }
 
     private var quantitySelector: some View {
@@ -167,16 +217,21 @@ struct ProductDetailView: View {
                 Text("\(quantity)").monospacedDigit()
                 Button { quantity = min(10, quantity + 1) } label: { Image(systemName: "plus") }
             }
-            .foregroundStyle(.primary).padding(.horizontal, 14).frame(height: 38)
+            .foregroundStyle(.primary)
+            .padding(.horizontal, 14)
+            .frame(height: 38)
             .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color(.separator)))
-        }.padding(.horizontal, 20).padding(.bottom, 24)
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 24)
     }
 
     private var bottomActionBar: some View {
         HStack(spacing: 12) {
             Button(action: onToggleFavourite) {
                 Image(systemName: isFavourite ? "heart.fill" : "heart")
-                    .font(.system(size: 20)).foregroundStyle(isFavourite ? .red : .primary)
+                    .font(.system(size: 20))
+                    .foregroundStyle(isFavourite ? .red : .primary)
                     .frame(width: 48, height: 48)
                     .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(.separator)))
             }
@@ -185,14 +240,18 @@ struct ProductDetailView: View {
                 onAddToBag(quantity)
             } label: {
                 Text(selectedSize == nil ? "Select a size" : "Add to bag")
-                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
-                    .frame(maxWidth: .infinity).frame(height: 48)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 48)
                     .background(StoreStyle.merlot, in: RoundedRectangle(cornerRadius: 6))
             }
             .disabled(selectedSize == nil)
             .opacity(selectedSize == nil ? 0.75 : 1)
         }
-        .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 28)
+        .padding(.horizontal, 16)
+        .padding(.top, 10)
+        .padding(.bottom, 28)
         .background(.ultraThinMaterial)
     }
 }
