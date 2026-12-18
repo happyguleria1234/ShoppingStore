@@ -86,6 +86,16 @@ struct ProductQuickView: View {
                         guard let newID,
                               let selected = products.first(where: { $0.id == newID }) else { return }
                         onSelectProduct(selected)
+
+                        // Warm the next and previous cards before the user
+                        // pages to them, avoiding blank image areas mid-swipe.
+                        let currentIndex = products.firstIndex(where: { $0.id == newID }) ?? 0
+                        let nearbyURLs = [currentIndex - 1, currentIndex + 1]
+                            .compactMap { index -> String? in
+                                guard products.indices.contains(index) else { return nil }
+                                return products[index].imageURL
+                            }
+                        ProductImageCache.shared.prefetch(nearbyURLs)
                     }
 
                     Spacer(minLength: 0)
