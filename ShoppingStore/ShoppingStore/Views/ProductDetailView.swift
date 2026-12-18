@@ -8,6 +8,7 @@ struct ProductDetailView: View {
     let bagCount: Int
     let onClose: () -> Void
     let onAddToBag: (Int) -> Void
+    let onAddRelatedToBag: (StoreProduct) -> Void
     let onToggleFavourite: () -> Void
 
     @State private var selectedColor = 0
@@ -50,9 +51,7 @@ struct ProductDetailView: View {
         .background(Color(.systemBackground))
         .ignoresSafeArea(edges: .bottom)
         .sheet(isPresented: $showCompleteLook) {
-            CompleteLookSheet(products: relatedProducts) { relatedProduct in
-                onAddToBag(1)
-            }
+            CompleteLookSheet(products: relatedProducts, onAddToBag: onAddRelatedToBag)
             .presentationDetents([.medium, .large])
         }
     }
