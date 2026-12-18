@@ -77,9 +77,7 @@ struct ProductQuickView: View {
             .onAppear { activeProductID = product.id }
             .onChange(of: product.id) { _, newID in
                 guard activeProductID != newID else { return }
-                withAnimation(.snappy(duration: 0.3)) {
-                    activeProductID = newID
-                }
+                activeProductID = newID
             }
             // Vertical swipes are handled here; horizontal product paging remains
             // handled by the horizontal ScrollView.
@@ -122,9 +120,11 @@ struct ProductQuickView: View {
         }
 
         isOpeningDetails = true
-        withAnimation(.spring(response: 0.42, dampingFraction: 0.88)) {
-            verticalDrag = -24
-        } completion: {
+        // Trigger the detail layer and reset the interactive drag in one
+        // transaction so matchedGeometryEffect can animate the product image
+        // directly from this card into the detail gallery.
+        withAnimation(.spring(response: 0.52, dampingFraction: 0.88)) {
+            verticalDrag = 0
             onViewDetails(selected)
         }
     }
