@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A compact, swipeable product preview that expands into the product detail page.
+/// A horizontally paged product preview that can expand and collapse like an interactive sheet.
 struct ProductQuickView: View {
     let products: [StoreProduct]
     let product: StoreProduct
@@ -12,19 +12,24 @@ struct ProductQuickView: View {
     let onToggleFavourite: (StoreProduct) -> Void
 
     @State private var activeProductID: Int?
-    @State private var dismissalDrag: CGFloat = 0
+    @State private var isExpanded = false
+    @State private var verticalDrag: CGFloat = 0
     @State private var isDismissing = false
 
-    private let dismissalDistance: CGFloat = 130
-    private let dismissalVelocityDistance: CGFloat = 260
+    private let expandThreshold: CGFloat = 90
+    private let collapseThreshold: CGFloat = 110
+    private let dismissThreshold: CGFloat = 230
 
     var body: some View {
         GeometryReader { proxy in
-            let cardWidth = min(proxy.size.width - 64, 520)
-            // The preview begins around the lower third of the screen.
-            // An upward swipe expands it into the full product detail view.
-            let cardHeight = proxy.size.height * 0.76
-            let dragProgress = min(dismissalDrag / max(proxy.size.height, 1), 1)
+            let expandedWidth = proxy.size.width
+            let collapsedWidth = min(proxy.size.width - 64, 520)
+            let cardWidth = isExpanded ? expandedWidth : collapsedWidth
+            let collapsedHeight = proxy.size.height * 0.76
+            let cardHeight = isExpanded ? proxy.size.height : collapsedHeight
+            let topInset = isExpanded ? 0 : proxy.size.height * 0.105
+            let headerHeight: CGFloat = isExpanded ? 0 : 84
+            let dragScale = 1 - min(abs(verticalDrag) / max(proxy.size.height, 1), 1) * 0.025
 
             ZStack(alignment: .top) {
                 LinearGradient(
@@ -36,17 +41,23 @@ struct ProductQuickView: View {
                     endPoint: .bottom
                 )
                 .ignoresSafeArea()
+                .opacity(isExpanded ? 0.96 : 1)
 
                 VStack(spacing: 0) {
                     header
+                        .frame(height: headerHeight)
+                        .opacity(isExpanded ? 0 : 1)
+                        .clipped()
+
                     ScrollView(.horizontal) {
-                        LazyHStack(spacing: 14) {
+                        LazyHStack(spacing: isExpanded ? 0 : 14) {
                             ForEach(products) { item in
                                 ProductQuickViewCard(
                                     product: item,
                                     cardHeight: cardHeight,
                                     isFavourite: isFavourite(item),
                                     namespace: namespace,
+                                    isExpanded: isExpanded,
                                     onViewDetails: { onViewDetails(item) },
                                     onToggleFavourite: { onToggleFavourite(item) }
                                 )
@@ -55,8 +66,10 @@ struct ProductQuickView: View {
                             }
                         }
                         .scrollTargetLayout()
-                        .padding(.horizontal, (proxy.size.width - cardWidth) / 2)
+                        .padding(.horizontal, isExpanded ? 0 : (proxy.size.width - collapsedWidth) / 2)
                     }
+                    .frame(height: cardHeight)
+                    .scrollDisabled(isExpanded)
                     .scrollIndicators(.hidden)
                     .scrollTargetBehavior(.viewAligned)
                     .scrollPosition(id: $activeProductID)
@@ -67,12 +80,12 @@ struct ProductQuickView: View {
                     }
                     Spacer(minLength: 0)
                 }
-                .padding(.top, proxy.size.height * 0.105)
+                .padding(.top, topInset)
+                .offset(y: verticalDrag)
+                .scaleEffect(dragScale, anchor: .top)
             }
-            .frame(width: proxy.size.width, height: proxy.size.height)
-            // Move and subtly scale the complete quick-view overlay with the finger.
-            .offset(y: dismissalDrag)
-            .scaleEffect(1 - (dragProgress * 0.035), anchor: .top)
+            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
+            .contentShape(Rectangle())
             .onAppear { activeProductID = product.id }
             .onChange(of: product.id) { _, newID in
                 guard activeProductID != newID else { return }
@@ -80,54 +93,73 @@ struct ProductQuickView: View {
                     activeProductID = newID
                 }
             }
-            // Simultaneous recognition lets the horizontal ScrollView keep paging.
-            // Only a clearly downward, predominantly vertical drag affects dismissal.
+            // A single vertical gesture controls the sheet. Horizontal paging remains
+            // owned by the horizontal ScrollView.
             .simultaneousGesture(
                 DragGesture(minimumDistance: 12, coordinateSpace: .local)
                     .onChanged { value in
                         guard !isDismissing else { return }
                         let dx = abs(value.translation.width)
                         let dy = value.translation.height
-                        guard dy > 0, dy > dx * 1.15 else { return }
-                        dismissalDrag = dy
+                        guard abs(dy) > dx * 1.15 else { return }
+
+                        if isExpanded {
+                            verticalDrag = max(0, dy)
+                        } else {
+                            verticalDrag = min(0, dy)
+                        }
                     }
                     .onEnded { value in
                         guard !isDismissing else { return }
-
                         let dx = abs(value.translation.width)
                         let dy = value.translation.height
-                        let isVerticalDownwardSwipe = dy > 0 && dy > dx * 1.15
-                        guard isVerticalDownwardSwipe else {
-                            withAnimation(.interactiveSpring(response: 0.38, dampingFraction: 0.82)) {
-                                dismissalDrag = 0
-                            }
+                        guard abs(dy) > dx * 1.15 else {
+                            resetDrag()
                             return
                         }
 
-                        let predictedDistance = value.predictedEndTranslation.height
-                        let shouldDismiss = dy > dismissalDistance ||
-                            (predictedDistance > dismissalVelocityDistance &&
-                             predictedDistance > abs(value.predictedEndTranslation.width) * 1.15)
-
-                        if shouldDismiss {
-                            isDismissing = true
-                            withAnimation(
-                                .spring(response: 0.42, dampingFraction: 0.88),
-                                completionCriteria: .logicallyComplete
-                            ) {
-                                dismissalDrag = proxy.size.height
-                            } completion: {
-                                onClose()
+                        if !isExpanded, dy < -expandThreshold {
+                            withAnimation(.spring(response: 0.48, dampingFraction: 0.86)) {
+                                isExpanded = true
+                                verticalDrag = 0
+                            }
+                        } else if isExpanded, dy > 0 {
+                            if dy > dismissThreshold ||
+                                value.predictedEndTranslation.height > proxy.size.height * 0.42 {
+                                dismissQuickView(screenHeight: proxy.size.height)
+                            } else if dy > collapseThreshold {
+                                withAnimation(.spring(response: 0.48, dampingFraction: 0.86)) {
+                                    isExpanded = false
+                                    verticalDrag = 0
+                                }
+                            } else {
+                                resetDrag()
                             }
                         } else {
-                            withAnimation(.interactiveSpring(response: 0.38, dampingFraction: 0.82)) {
-                                dismissalDrag = 0
-                            }
+                            resetDrag()
                         }
                     }
             )
         }
         .ignoresSafeArea()
+    }
+
+    private func resetDrag() {
+        withAnimation(.interactiveSpring(response: 0.38, dampingFraction: 0.82)) {
+            verticalDrag = 0
+        }
+    }
+
+    private func dismissQuickView(screenHeight: CGFloat) {
+        isDismissing = true
+        withAnimation(
+            .spring(response: 0.42, dampingFraction: 0.88),
+            completionCriteria: .logicallyComplete
+        ) {
+            verticalDrag = screenHeight
+        } completion: {
+            onClose()
+        }
     }
 
     private var header: some View {
@@ -162,6 +194,7 @@ private struct ProductQuickViewCard: View {
     let cardHeight: CGFloat
     let isFavourite: Bool
     let namespace: Namespace.ID
+    let isExpanded: Bool
     let onViewDetails: () -> Void
     let onToggleFavourite: () -> Void
 
@@ -172,6 +205,7 @@ private struct ProductQuickViewCard: View {
                 .frame(width: 58, height: 7)
                 .padding(.top, 15)
                 .padding(.bottom, 25)
+                .opacity(isExpanded ? 0 : 1)
 
             HStack(spacing: 14) {
                 Text(product.name)
@@ -192,12 +226,13 @@ private struct ProductQuickViewCard: View {
                 }
             }
             .padding(.horizontal, 22)
+            .padding(.top, isExpanded ? 62 : 0)
             .padding(.bottom, 18)
 
             Button(action: onViewDetails) {
                 RemoteProductImage(url: product.imageURL, contentMode: .fit)
                     .frame(maxWidth: .infinity)
-                    .frame(height: max(220, cardHeight - 125))
+                    .frame(height: max(220, cardHeight - (isExpanded ? 145 : 125)))
                     .background(Color(.systemBackground))
                     .clipped()
                     .matchedGeometryEffect(
@@ -210,18 +245,12 @@ private struct ProductQuickViewCard: View {
         }
         .frame(height: cardHeight, alignment: .top)
         .background(Color(.systemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 38, style: .continuous))
-        .shadow(color: .black.opacity(0.22), radius: 22, y: 12)
-        // A vertical upward swipe expands this card into the detail screen.
-        // Horizontal gestures are left to the carousel's paging scroll view.
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 24)
-                .onEnded { value in
-                    let dx = abs(value.translation.width)
-                    let dy = value.translation.height
-                    guard dy < -70, abs(dy) > dx * 1.25 else { return }
-                    onViewDetails()
-                }
+        .clipShape(
+            RoundedRectangle(
+                cornerRadius: isExpanded ? 0 : 38,
+                style: .continuous
+            )
         )
+        .shadow(color: .black.opacity(isExpanded ? 0 : 0.22), radius: 22, y: 12)
     }
 }
