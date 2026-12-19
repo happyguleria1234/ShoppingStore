@@ -251,7 +251,7 @@ private struct ProductQuickViewCard: View {
                 .background(Color(.secondarySystemBackground))
                 .clipped()
                 .matchedGeometryEffect(
-                    id: "product-image-\\(product.id)",
+                    id: "product-image-\(product.id)",
                     in: namespace,
                     isSource: isDetailTransitionSource
                 )
