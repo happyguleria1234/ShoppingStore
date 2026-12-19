@@ -247,14 +247,26 @@ private struct ProductQuickViewCard: View {
             .padding(.horizontal, 22)
             .padding(.bottom, 18)
 
-            ZStack {
-                Color(.secondarySystemBackground)
-                RemoteProductImage(url: product.imageURL, contentMode: .fit)
-                    .frame(width: cardWidth - 2, height: cardHeight * 0.52)
-                    .clipped()
+            GeometryReader { imageGeometry in
+                ZStack(alignment: .center) {
+                    Color(.secondarySystemBackground)
+
+                    RemoteProductImage(url: product.imageURL, contentMode: .fit)
+                        .frame(
+                            width: imageGeometry.size.width,
+                            height: imageGeometry.size.height,
+                            alignment: .center
+                        )
+                        .clipped()
+                }
+                .frame(
+                    width: imageGeometry.size.width,
+                    height: imageGeometry.size.height,
+                    alignment: .center
+                )
+                .clipped()
             }
             .frame(width: cardWidth - 2, height: cardHeight * 0.52)
-            .clipped()
             .matchedGeometryEffect(
                 id: "product-image-\(product.id)",
                 in: namespace,
