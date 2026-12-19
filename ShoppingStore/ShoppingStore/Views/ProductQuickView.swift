@@ -64,7 +64,6 @@ struct ProductQuickView: View {
                             ForEach(products) { item in
                                 ProductQuickViewCard(
                                     product: item,
-                                    cardWidth: cardWidth,
                                     cardHeight: cardHeight,
                                     isFavourite: isFavourite(item),
                                     namespace: namespace,
@@ -209,7 +208,6 @@ struct ProductQuickView: View {
 
 private struct ProductQuickViewCard: View {
     let product: StoreProduct
-    let cardWidth: CGFloat
     let cardHeight: CGFloat
     let isFavourite: Bool
     let namespace: Namespace.ID
@@ -247,31 +245,16 @@ private struct ProductQuickViewCard: View {
             .padding(.horizontal, 22)
             .padding(.bottom, 18)
 
-            GeometryReader { imageGeometry in
-                ZStack(alignment: .center) {
-                    Color(.secondarySystemBackground)
-
-                    RemoteProductImage(url: product.imageURL, contentMode: .fit)
-                        .frame(
-                            width: imageGeometry.size.width,
-                            height: imageGeometry.size.height,
-                            alignment: .center
-                        )
-                        .clipped()
-                }
-                .frame(
-                    width: imageGeometry.size.width,
-                    height: imageGeometry.size.height,
-                    alignment: .center
-                )
+            RemoteProductImage(url: product.imageURL, contentMode: .fit)
+                .frame(maxWidth: .infinity)
+                .frame(height: cardHeight * 0.52)
+                .background(Color(.secondarySystemBackground))
                 .clipped()
-            }
-            .frame(width: cardWidth - 2, height: cardHeight * 0.52)
-            .matchedGeometryEffect(
-                id: "product-image-\(product.id)",
-                in: namespace,
-                isSource: isDetailTransitionSource
-            )
+                .matchedGeometryEffect(
+                    id: "product-image-\\(product.id)",
+                    in: namespace,
+                    isSource: isDetailTransitionSource
+                )
                 .accessibilityLabel(product.name)
                 .accessibilityHint("Swipe up to view product details")
 
