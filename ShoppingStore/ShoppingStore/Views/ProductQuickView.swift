@@ -7,8 +7,13 @@ struct ProductQuickView: View {
     let product: StoreProduct
     let isFavourite: (StoreProduct) -> Bool
     let namespace: Namespace.ID
+    @Binding var isDetailPresented: Bool
+    @Binding var searchText: String
     let isDetailTransitionSource: Bool
     let onClose: () -> Void
+    let onCloseDetails: () -> Void
+    let onSwipeDown: () -> Void
+    let onAddRelatedToBag: (StoreProduct) -> Void
     let onSelectProduct: (StoreProduct) -> Void
     let onViewDetails: (StoreProduct) -> Void
     let onAddToBag: (StoreProduct) -> Void
@@ -22,6 +27,30 @@ struct ProductQuickView: View {
     private let dismissSwipeThreshold: CGFloat = 130
 
     var body: some View {
+        ZStack {
+            if isDetailPresented {
+                ProductDetailView(
+                    product: product,
+                    isFavourite: isFavourite(product),
+                    namespace: namespace,
+                    searchText: $searchText,
+                    onClose: onCloseDetails,
+                    onSwipeDown: onSwipeDown,
+                    onAddToBag: { onAddToBag(product) },
+                    onAddRelatedToBag: onAddRelatedToBag,
+                    onToggleFavourite: { onToggleFavourite(product) }
+                )
+                .transition(.identity)
+                .zIndex(1)
+            } else {
+                compactCarousel
+                    .zIndex(0)
+            }
+        }
+        .ignoresSafeArea()
+    }
+
+    private var compactCarousel: some View {
         GeometryReader { proxy in
             let cardWidth = min(proxy.size.width - 64, 520)
             let cardHeight = proxy.size.height * 0.74
@@ -143,7 +172,6 @@ struct ProductQuickView: View {
                     }
             )
         }
-        .ignoresSafeArea()
     }
 
     private func openSelectedProductDetails() {
@@ -251,7 +279,7 @@ private struct ProductQuickViewCard: View {
                 .background(Color(.secondarySystemBackground))
                 .clipped()
                 .matchedGeometryEffect(
-                    id: "product-image-\\(product.id)",
+                    id: "product-image-\(product.id)",
                     in: namespace,
                     isSource: isDetailTransitionSource
                 )
