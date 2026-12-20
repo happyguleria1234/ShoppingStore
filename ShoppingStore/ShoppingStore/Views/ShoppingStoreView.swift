@@ -21,13 +21,8 @@ struct ShoppingStoreView: View {
                     product: product,
                     isFavourite: { viewModel.favourites.contains($0.id) },
                     namespace: productImageTransition,
-                    isDetailPresented: $viewModel.isDetailPresented,
-                    searchText: $viewModel.searchText,
                     isDetailTransitionSource: viewModel.isDetailPresented,
                     onClose: viewModel.closeProduct,
-                    onCloseDetails: viewModel.closeDetails,
-                    onSwipeDown: viewModel.returnToQuickView,
-                    onAddRelatedToBag: { relatedProduct in viewModel.addToBag(relatedProduct) },
                     onSelectProduct: viewModel.selectProduct,
                     onViewDetails: { viewModel.showDetails(for: $0) },
                     onAddToBag: { viewModel.addToBag($0) },
@@ -38,6 +33,24 @@ struct ShoppingStoreView: View {
                     insertion: .move(edge: .bottom).combined(with: .opacity),
                     removal: .move(edge: .bottom).combined(with: .opacity)
                 ))
+            }
+
+            if let product = viewModel.selectedProduct, viewModel.isDetailPresented {
+                ProductDetailView(
+                    product: product,
+                    isFavourite: viewModel.favourites.contains(product.id),
+                    namespace: productImageTransition,
+                    searchText: $viewModel.searchText,
+                    onClose: viewModel.closeDetails,
+                    onSwipeDown: viewModel.returnToQuickView,
+                    onAddToBag: { quantity in viewModel.addToBag(product, quantity: quantity) },
+                    onAddRelatedToBag: { relatedProduct in viewModel.addToBag(relatedProduct) },
+                    onToggleFavourite: { viewModel.toggleFavourite(product) }
+                )
+                .zIndex(3)
+                // The shared product image drives the hero transition.
+                // Keep the detail container stable to avoid a competing fade.
+                .transition(.identity)
             }
         }
         .background(Color(.systemBackground))
