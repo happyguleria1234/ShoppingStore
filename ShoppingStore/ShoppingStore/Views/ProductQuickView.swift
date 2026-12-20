@@ -27,6 +27,7 @@ struct ProductQuickView: View {
             let cardHeight = proxy.size.height * 0.74
             let dragProgress = min(abs(verticalDrag) / max(proxy.size.height, 1), 1)
             let backgroundFadeProgress = min(max(verticalDrag, 0) / max(proxy.size.height * 0.35, 1), 1)
+            let detailsRevealProgress = min(max(-verticalDrag, 0) / max(proxy.size.height * 0.42, 1), 1)
 
             ZStack(alignment: .top) {
                 // Reuse the selected product photo as a blurred ambient backdrop.
@@ -53,12 +54,18 @@ struct ProductQuickView: View {
                         }
                         .ignoresSafeArea()
                         .transition(.opacity)
-                        .opacity(1 - backgroundFadeProgress)
+                        .opacity(1 - max(backgroundFadeProgress, detailsRevealProgress))
                 } else {
                     Color.black
                         .ignoresSafeArea()
-                        .opacity(1 - backgroundFadeProgress)
+                        .opacity(1 - max(backgroundFadeProgress, detailsRevealProgress))
                 }
+
+                // Reveal the detail-page surface progressively during an upward drag.
+                Color(.systemBackground)
+                    .ignoresSafeArea()
+                    .opacity(detailsRevealProgress)
+                    .allowsHitTesting(false)
 
                 VStack(spacing: 0) {
                     header
@@ -107,7 +114,10 @@ struct ProductQuickView: View {
                 }
                 .padding(.top, proxy.size.height * 0.105)
                 .offset(y: verticalDrag)
-                .scaleEffect(1 - dragProgress * 0.035, anchor: .top)
+                .scaleEffect(
+                    1 - dragProgress * 0.035 + detailsRevealProgress * 0.045,
+                    anchor: .top
+                )
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
             .contentShape(Rectangle())
@@ -125,7 +135,9 @@ struct ProductQuickView: View {
                         let dx = abs(value.translation.width)
                         let dy = value.translation.height
                         guard abs(dy) > dx * 1.15 else { return }
-                        verticalDrag = dy > 0 ? dy : dy * 0.22
+                        // Follow the finger in both directions; upward movement
+                        // reveals the detail surface instead of jumping on release.
+                        verticalDrag = dy > 0 ? dy : dy * 0.42
                     }
                     .onEnded { value in
                         guard !isDismissing else { return }
