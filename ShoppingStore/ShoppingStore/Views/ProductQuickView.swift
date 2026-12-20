@@ -26,6 +26,7 @@ struct ProductQuickView: View {
             let cardWidth = min(proxy.size.width - 64, 520)
             let cardHeight = proxy.size.height * 0.74
             let dragProgress = min(abs(verticalDrag) / max(proxy.size.height, 1), 1)
+            let backgroundFadeProgress = min(max(verticalDrag, 0) / max(proxy.size.height * 0.35, 1), 1)
 
             ZStack(alignment: .top) {
                 // Reuse the selected product photo as a blurred ambient backdrop.
@@ -52,8 +53,11 @@ struct ProductQuickView: View {
                         }
                         .ignoresSafeArea()
                         .transition(.opacity)
+                        .opacity(1 - backgroundFadeProgress)
                 } else {
-                    Color.black.ignoresSafeArea()
+                    Color.black
+                        .ignoresSafeArea()
+                        .opacity(1 - backgroundFadeProgress)
                 }
 
                 VStack(spacing: 0) {
