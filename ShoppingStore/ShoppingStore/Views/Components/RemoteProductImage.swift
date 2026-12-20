@@ -1,6 +1,5 @@
 import SwiftUI
 import UIKit
-import Combine
 
 /// Displays a remote product image using one shared memory + URL cache.
 struct RemoteProductImage: View {
