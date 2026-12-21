@@ -92,13 +92,13 @@ struct ProductQuickView: View {
                 .clipped()
                 .blur(radius: 58)
                 .scaleEffect(1.28)
-                .overlay(Color.black.opacity(0.48))
+                .overlay(Color.black.opacity(0.68))
                 .overlay {
                     LinearGradient(
                         colors: [
                             Color.black.opacity(0.48),
-                            Color.black.opacity(0.18),
-                            Color.black.opacity(0.36)
+                            Color.black.opacity(0.38),
+                            Color.black.opacity(0.56)
                         ],
                         startPoint: .top,
                         endPoint: .bottom
