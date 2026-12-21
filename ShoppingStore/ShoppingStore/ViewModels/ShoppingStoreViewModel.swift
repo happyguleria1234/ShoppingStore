@@ -1,9 +1,11 @@
-import Foundation
 import Combine
+import Foundation
 import SwiftUI
 
 @MainActor
 final class ShoppingStoreViewModel: ObservableObject {
+    // MARK: - Published State
+
     @Published var searchText = ""
     @Published var selectedCategory = "Women's Clothing"
     @Published var selectedFilter: String?
@@ -16,39 +18,66 @@ final class ShoppingStoreViewModel: ObservableObject {
     @Published var isFilterPresented = false
     @Published var isAssistantPresented = false
 
-    let categories = ["Women's Clothing", "Plus Size Clothing", "Petite Clothing", "Dresses", "Shoes"]
+    // MARK: - Data
+
+    let categories = [
+        "Women's Clothing",
+        "Plus Size Clothing",
+        "Petite Clothing",
+        "Dresses",
+        "Shoes"
+    ]
+
     let filters = ["Filters", "Offers", "Brand", "Price", "Delivery"]
+
     private let products = StoreProduct.samples
+
+    // MARK: - Computed Properties
 
     var visibleProducts: [StoreProduct] {
         products.filter { product in
             let matchesSearch = searchText.isEmpty ||
                 product.name.localizedCaseInsensitiveContains(searchText) ||
                 product.brand.localizedCaseInsensitiveContains(searchText)
+
             let matchesCategory = selectedCategory == "Women's Clothing" ||
-                product.category == selectedCategory || selectedCategory == "Dresses"
+                product.category == selectedCategory ||
+                selectedCategory == "Dresses"
+
             let matchesOffer = selectedFilter != "Offers" || product.isOnOffer
+
             return matchesSearch && matchesCategory && matchesOffer
         }
     }
 
-    var bagItemCount: Int { bag.values.reduce(0, +) }
+    var bagItemCount: Int {
+        bag.values.reduce(0, +)
+    }
+
+    // MARK: - Product Navigation
 
     func open(_ product: StoreProduct) {
         selectedProduct = product
+
         withAnimation(.spring(response: 0.5, dampingFraction: 0.86)) {
             isQuickViewPresented = true
         }
     }
 
     func selectProduct(_ product: StoreProduct) {
-        guard selectedProduct?.id != product.id else { return }
+        guard selectedProduct?.id != product.id else {
+            return
+        }
+
         selectedProduct = product
     }
 
     /// Presents details above the existing quick view without removing the carousel.
     func showDetails(for product: StoreProduct? = nil) {
-        if let product { selectedProduct = product }
+        if let product {
+            selectedProduct = product
+        }
+
         withAnimation(.spring(response: 0.52, dampingFraction: 0.88)) {
             isDetailPresented = true
         }
@@ -62,8 +91,7 @@ final class ShoppingStoreViewModel: ObservableObject {
         }
     }
 
-    /// Closing the full detail screen exits the entire product flow and
-    /// returns directly to the underlying product list (not the carousel).
+    /// Closing details exits the product flow and returns to the product list.
     func closeDetails() {
         dismissProductFlow()
     }
@@ -73,8 +101,7 @@ final class ShoppingStoreViewModel: ObservableObject {
         dismissProductFlow()
     }
 
-    /// Keep the selected product alive during the hero dismissal animation,
-    /// then clear it only after SwiftUI reports that the transition completed.
+    /// Retains the selected product until the dismissal animation completes.
     private func dismissProductFlow() {
         withAnimation(
             .spring(response: 0.48, dampingFraction: 0.88),
@@ -86,6 +113,8 @@ final class ShoppingStoreViewModel: ObservableObject {
             self.selectedProduct = nil
         }
     }
+
+    // MARK: - Shopping Actions
 
     func addToBag(_ product: StoreProduct, quantity: Int = 1) {
         bag[product.id, default: 0] += quantity
@@ -99,11 +128,14 @@ final class ShoppingStoreViewModel: ObservableObject {
         }
     }
 
+    // MARK: - Filtering
+
     func selectFilter(_ filter: String) {
-        if filter == "Filters" {
+        guard filter != "Filters" else {
             isFilterPresented = true
-        } else {
-            selectedFilter = selectedFilter == filter ? nil : filter
+            return
         }
+
+        selectedFilter = selectedFilter == filter ? nil : filter
     }
 }
