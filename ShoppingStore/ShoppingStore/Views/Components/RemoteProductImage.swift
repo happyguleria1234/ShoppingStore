@@ -1,9 +1,11 @@
-import UIKit
-import SwiftUI
 import Combine
+import SwiftUI
+import UIKit
 
-/// Displays a remote product image using one shared memory + URL cache.
+/// Displays a remote product image using a shared memory and URL cache.
 struct RemoteProductImage: View {
+    // MARK: - Configuration
+
     enum ContentMode: Equatable {
         case fit
         case fill
@@ -14,19 +16,14 @@ struct RemoteProductImage: View {
 
     @StateObject private var loader = ProductImageLoader()
 
+    // MARK: - Body
+
     var body: some View {
         Group {
             if let image = loader.image {
-                Image(uiImage: image)
-                    .resizable()
-                    .aspectRatio(contentMode: contentMode == .fit ? .fit : .fill)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .clipped()
+                loadedImage(image)
             } else if loader.isLoading {
-                ZStack {
-                    Color(.secondarySystemBackground)
-                    ProgressView()
-                }
+                loadingPlaceholder
             } else {
                 placeholder
             }
@@ -39,9 +36,27 @@ struct RemoteProductImage: View {
         }
     }
 
+    // MARK: - Image States
+
+    private func loadedImage(_ image: UIImage) -> some View {
+        Image(uiImage: image)
+            .resizable()
+            .aspectRatio(contentMode: contentMode == .fit ? .fit : .fill)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
+    }
+
+    private var loadingPlaceholder: some View {
+        ZStack {
+            Color(.secondarySystemBackground)
+            ProgressView()
+        }
+    }
+
     private var placeholder: some View {
         ZStack {
             Color(.secondarySystemBackground)
+
             Image(systemName: "photo")
                 .font(.system(size: 28))
                 .foregroundStyle(.secondary)
@@ -49,7 +64,7 @@ struct RemoteProductImage: View {
     }
 }
 
-// MARK: - Shared image pipeline
+// MARK: - Shared Image Pipeline
 
 @MainActor
 final class ProductImageCache {
@@ -73,8 +88,11 @@ final class ProductImageCache {
         )
         configuration.timeoutIntervalForRequest = 20
         configuration.timeoutIntervalForResource = 45
+
         session = URLSession(configuration: configuration)
     }
+
+    // MARK: - Image Retrieval
 
     func image(for url: URL) async -> UIImage? {
         let key = url as NSURL
@@ -88,7 +106,9 @@ final class ProductImageCache {
         }
 
         let requestTask = Task<UIImage?, Never> {
-            defer { inFlight[url] = nil }
+            defer {
+                inFlight[url] = nil
+            }
 
             do {
                 var request = URLRequest(url: url)
@@ -134,12 +154,13 @@ final class ProductImageCache {
                 _ = await self.image(for: url)
                 self.prefetchTasks[url] = nil
             }
+
             prefetchTasks[url] = task
         }
     }
 }
 
-// MARK: - Per-view loading state
+// MARK: - Per-View Loading State
 
 @MainActor
 private final class ProductImageLoader: ObservableObject {
@@ -150,7 +171,9 @@ private final class ProductImageLoader: ObservableObject {
 
     func load(urlString: String) async {
         // Retry a previous failure when the view becomes visible again.
-        guard activeURL != urlString || (image == nil && !isLoading) else { return }
+        guard activeURL != urlString || (image == nil && !isLoading) else {
+            return
+        }
 
         activeURL = urlString
         image = nil
@@ -174,7 +197,10 @@ private final class ProductImageLoader: ObservableObject {
 
         // A recycled LazyHStack cell may have been assigned a different URL
         // while the previous request was suspended.
-        guard activeURL == urlString, !Task.isCancelled else { return }
+        guard activeURL == urlString, !Task.isCancelled else {
+            return
+        }
+
         image = loadedImage
     }
 }
