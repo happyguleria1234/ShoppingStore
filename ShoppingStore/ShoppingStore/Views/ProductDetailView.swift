@@ -160,11 +160,6 @@ struct ProductDetailView: View {
                         .frame(maxWidth: .infinity)
                         .frame(height: 470)
                         .clipped()
-                        .matchedGeometryEffect(
-                            id: index == 0 ? "product-image-\(product.id)" : "gallery-\(product.id)-\(index)",
-                            in: namespace,
-                            isSource: false
-                        )
                         .tag(index)
                 }
             }
