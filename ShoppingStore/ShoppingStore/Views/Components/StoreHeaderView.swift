@@ -6,19 +6,51 @@ struct StoreHeaderView: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Button {} label: { Image(systemName: "chevron.left").foregroundStyle(.primary) }
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("Search", text: $searchText).font(.system(size: 14))
-                Image(systemName: "barcode.viewfinder")
+            Button {} label: {
+                Image(systemName: "chevron.left")
+                    .foregroundStyle(.primary)
             }
-            .padding(.horizontal, 11).frame(height: 38)
-            .background(Color(.secondarySystemBackground), in: Capsule())
-            Button(action: onAssistantTap) {
-                Text("Ask Macy's+").font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.primary).padding(.horizontal, 10).padding(.vertical, 9)
-                    .overlay(Capsule().stroke(Color.pink, lineWidth: 1.5))
-            }
-        }.padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 12)
+            .accessibilityLabel("Back")
+
+            searchField
+
+            assistantButton
+        }
+        .padding(.horizontal, StoreStyle.screenPadding)
+        .padding(.top, 8)
+        .padding(.bottom, 12)
+    }
+
+    // MARK: - Subviews
+
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+
+            TextField("Search", text: $searchText)
+                .font(.system(size: 14))
+                .autocorrectionDisabled()
+
+            Image(systemName: "barcode.viewfinder")
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, 11)
+        .frame(height: 38)
+        .background(Color(.secondarySystemBackground), in: Capsule())
+    }
+
+    private var assistantButton: some View {
+        Button(action: onAssistantTap) {
+            Text("Ask Macy's+")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.primary)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 9)
+                .overlay {
+                    Capsule()
+                        .stroke(Color.pink, lineWidth: 1.5)
+                }
+        }
     }
 }
