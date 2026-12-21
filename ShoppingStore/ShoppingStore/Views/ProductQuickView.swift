@@ -262,18 +262,22 @@ private struct ProductQuickViewCard: View {
             .padding(.horizontal, 22)
             .padding(.bottom, 18)
 
-            RemoteProductImage(url: product.imageURL, contentMode: .fit)
-                .frame(maxWidth: .infinity)
-                .frame(height: cardHeight * 0.52)
-                .background(Color(.secondarySystemBackground))
-                .clipped()
-                .matchedGeometryEffect(
-                    id: "product-image-\(product.id)",
-                    in: namespace,
-                    isSource: isDetailTransitionSource
-                )
-                .accessibilityLabel(product.name)
-                .accessibilityHint("Swipe up to view product details")
+            ZStack {
+                Color(.secondarySystemBackground)
+                RemoteProductImage(url: product.imageURL, contentMode: .fit)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: cardHeight * 0.52)
+            .clipped()
+            .contentShape(Rectangle())
+            .matchedGeometryEffect(
+                id: "product-image-\(product.id)",
+                in: namespace,
+                isSource: isDetailTransitionSource
+            )
+            .accessibilityLabel(product.name)
+            .accessibilityHint("Swipe up to view product details")
 
             HStack(alignment: .center) {
                 ProductPriceView(product: product, compact: false)
