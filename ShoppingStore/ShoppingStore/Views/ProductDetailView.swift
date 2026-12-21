@@ -8,6 +8,7 @@ private struct DetailScrollOffsetKey: PreferenceKey {
 }
 
 struct ProductDetailView: View {
+    // MARK: - Inputs
     let product: StoreProduct
     let isFavourite: Bool
     let namespace: Namespace.ID
@@ -18,6 +19,8 @@ struct ProductDetailView: View {
     let onAddRelatedToBag: (StoreProduct) -> Void
     let onToggleFavourite: () -> Void
 
+    // MARK: - Local State
+
     @State private var selectedColor = 0
     @State private var selectedSize: String?
     @State private var quantity = 1
@@ -26,6 +29,8 @@ struct ProductDetailView: View {
     @State private var dismissalDrag: CGFloat = 0
     @State private var scrollContentOffset: CGFloat = 0
 
+    // MARK: - Product Options
+
     private let sizes = ["XS", "S", "M", "L", "XL"]
     private let colorNames = ["Pink Floral", "Black", "Navy"]
     private let swatches: [Color] = [
@@ -33,9 +38,13 @@ struct ProductDetailView: View {
         Color(red: 0.12, green: 0.19, blue: 0.34)
     ]
 
+    // MARK: - Computed Properties
+
     private var relatedProducts: [StoreProduct] {
         StoreProduct.samples.filter { $0.id != product.id }.prefix(3).map { $0 }
     }
+
+    // MARK: - Body
 
     var body: some View {
         VStack(spacing: 0) {
@@ -109,9 +118,11 @@ struct ProductDetailView: View {
         )
         .sheet(isPresented: $showCompleteLook) {
             CompleteLookSheet(products: relatedProducts, onAddToBag: onAddRelatedToBag)
-            .presentationDetents([.medium, .large])
+                .presentationDetents([.medium, .large])
         }
     }
+
+    // MARK: - Header
 
     private var navigationHeader: some View {
         HStack(spacing: 15) {
@@ -142,6 +153,8 @@ struct ProductDetailView: View {
         .padding(.bottom, 16)
     }
 
+    // MARK: - Product Information
+
     private var productHeading: some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(product.brand).font(.system(size: 16, weight: .semibold))
@@ -151,6 +164,8 @@ struct ProductDetailView: View {
         .padding(.horizontal, 20)
         .padding(.bottom, 10)
     }
+
+    // MARK: - Product Gallery
 
     private var gallery: some View {
         ZStack(alignment: .bottomLeading) {
@@ -163,7 +178,9 @@ struct ProductDetailView: View {
                         .tag(index)
                 }
             }
-            .tabViewStyle(.page(indexDisplayMode: product.galleryImageURLs.count > 1 ? .automatic : .never))
+            .tabViewStyle(
+                .page(indexDisplayMode: product.galleryImageURLs.count > 1 ? .automatic : .never)
+            )
             .frame(height: 470)
 
             Button { showCompleteLook = true } label: {
@@ -193,6 +210,8 @@ struct ProductDetailView: View {
             }
         }
     }
+
+    // MARK: - Pricing and Options
 
     private var priceAndRating: some View {
         HStack(alignment: .top) {
@@ -226,8 +245,17 @@ struct ProductDetailView: View {
                     Button {
                         withAnimation(.easeInOut(duration: 0.2)) { selectedColor = index }
                     } label: {
-                        Circle().fill(swatches[index]).frame(width: 42, height: 42).padding(3)
-                            .overlay(Circle().stroke(selectedColor == index ? StoreStyle.merlot : Color(.separator), lineWidth: selectedColor == index ? 2 : 1))
+                        Circle()
+                            .fill(swatches[index])
+                            .frame(width: 42, height: 42)
+                            .padding(3)
+                            .overlay {
+                                Circle()
+                                    .stroke(
+                                        selectedColor == index ? StoreStyle.merlot : Color(.separator),
+                                        lineWidth: selectedColor == index ? 2 : 1
+                                    )
+                            }
                     }
                     .accessibilityLabel(colorNames[index])
                 }
@@ -246,11 +274,18 @@ struct ProductDetailView: View {
             }
             HStack(spacing: 8) {
                 ForEach(sizes, id: \.self) { size in
-                    Button { selectedSize = size } label: {
-                        Text(size).font(.system(size: 13, weight: .medium))
+                    Button {
+                        selectedSize = size
+                    } label: {
+                        Text(size)
+                            .font(.system(size: 13, weight: .medium))
                             .foregroundStyle(selectedSize == size ? .white : .primary)
-                            .frame(maxWidth: .infinity).frame(height: 42)
-                            .background(selectedSize == size ? StoreStyle.merlot : Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 5))
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 42)
+                            .background(
+                                selectedSize == size ? StoreStyle.merlot : Color(.secondarySystemBackground),
+                                in: RoundedRectangle(cornerRadius: 5)
+                            )
                     }
                 }
             }
@@ -276,6 +311,8 @@ struct ProductDetailView: View {
         .padding(.horizontal, 20)
         .padding(.bottom, 24)
     }
+
+    // MARK: - Bottom Actions
 
     private var bottomActionBar: some View {
         HStack(spacing: 12) {
