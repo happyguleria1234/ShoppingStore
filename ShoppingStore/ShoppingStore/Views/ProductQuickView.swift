@@ -27,7 +27,8 @@ struct ProductQuickView: View {
             let cardHeight = proxy.size.height * 0.74
             let dragProgress = min(abs(verticalDrag) / max(proxy.size.height, 1), 1)
             let backgroundFadeProgress = min(max(verticalDrag, 0) / max(proxy.size.height * 0.35, 1), 1)
-            let detailsRevealProgress = min(max(-verticalDrag, 0) / max(proxy.size.height * 0.42, 1), 1)
+            let rawDetailsRevealProgress = min(max(-verticalDrag, 0) / max(proxy.size.height * 0.42, 1), 1)
+            let detailsRevealProgress = 1 - pow(1 - rawDetailsRevealProgress, 2)
 
             ZStack(alignment: .top) {
                 // Reuse the selected product photo as a blurred ambient backdrop.
@@ -137,7 +138,7 @@ struct ProductQuickView: View {
                         guard abs(dy) > dx * 1.15 else { return }
                         // Follow the finger in both directions; upward movement
                         // reveals the detail surface instead of jumping on release.
-                        verticalDrag = dy > 0 ? dy : dy * 0.42
+                        verticalDrag = dy > 0 ? dy : dy * 0.52
                     }
                     .onEnded { value in
                         guard !isDismissing else { return }
@@ -171,7 +172,7 @@ struct ProductQuickView: View {
         // Trigger the detail layer and reset the interactive drag in one
         // transaction so matchedGeometryEffect can animate the product image
         // directly from this card into the detail gallery.
-        withAnimation(.spring(response: 0.52, dampingFraction: 0.88)) {
+        withAnimation(.spring(response: 0.60, dampingFraction: 0.92)) {
             verticalDrag = 0
             onViewDetails(selected)
         }
@@ -267,7 +268,7 @@ private struct ProductQuickViewCard: View {
                 .background(Color(.secondarySystemBackground))
                 .clipped()
                 .matchedGeometryEffect(
-                    id: "product-image-\\(product.id)",
+                    id: "product-image-\(product.id)",
                     in: namespace,
                     isSource: isDetailTransitionSource
                 )
