@@ -126,7 +126,8 @@ struct ProductQuickView: View {
         cardWidth: CGFloat,
         cardHeight: CGFloat,
         dragProgress: CGFloat,
-        detailsRevealProgress: CGFloat
+        detailsRevealProgress: CGFloat,
+        detailReturnProgress: CGFloat
     ) -> some View {
         VStack(spacing: 0) {
             header
