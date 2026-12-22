@@ -238,6 +238,13 @@ struct ProductQuickView: View {
                             onToggleFavourite: { onToggleFavourite(item) }
                         )
                         .frame(width: cardWidth, height: cardHeight)
+                        .offset(y: item.id == activeProductID ? verticalDrag : 0)
+                        .scaleEffect(
+                            item.id == activeProductID
+                                ? 1 - dragProgress * 0.035 + detailsRevealProgress * 0.045
+                                : 1,
+                            anchor: .top
+                        )
                         .id(item.id)
                     }
                 }
@@ -255,11 +262,6 @@ struct ProductQuickView: View {
             Spacer(minLength: 0)
         }
         .padding(.top, size.height * 0.105)
-        .offset(y: verticalDrag)
-        .scaleEffect(
-            1 - dragProgress * 0.035 + detailsRevealProgress * 0.045,
-            anchor: .top
-        )
     }
 
     private func handleProductSelection(_ newID: Int?) {
