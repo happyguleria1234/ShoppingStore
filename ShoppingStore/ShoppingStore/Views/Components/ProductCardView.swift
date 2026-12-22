@@ -43,7 +43,7 @@ struct ProductCardView: View {
             }
             .buttonStyle(.plain)
 
-            Button(action: onTap) {
+            Button(action: onAddToBag) {
                 Image(systemName: bagCount > 0 ? "checkmark" : "plus")
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(.primary)
