@@ -261,7 +261,7 @@ struct ProductQuickView: View {
             }
             .scrollIndicators(.hidden)
             .scrollTargetBehavior(.viewAligned)
-            .scrollPosition(id: $activeProductID)
+            .scrollPosition(id: $activeProductID, anchor: .center)
             .frame(height: cardHeight)
             .onChange(of: activeProductID) { _, newID in
                 handleProductSelection(newID)
