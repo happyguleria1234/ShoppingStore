@@ -227,32 +227,13 @@ struct ProductQuickView: View {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 14) {
                     ForEach(products) { item in
-                        ProductQuickViewCard(
-                            product: item,
+                        quickViewCard(
+                            for: item,
+                            cardWidth: cardWidth,
                             cardHeight: cardHeight,
-                            isFavourite: isFavourite(item),
-                            namespace: namespace,
-                            isDetailTransitionSource: isDetailTransitionSource,
-                            onViewDetails: { onViewDetails(item) },
-                            onAddToBag: { onAddToBag(item) },
-                            onToggleFavourite: { onToggleFavourite(item) }
+                            dragProgress: dragProgress,
+                            detailsRevealProgress: detailsRevealProgress
                         )
-                        .frame(width: cardWidth, height: cardHeight)
-                        .offset(y: item.id == activeProductID ? verticalDrag : 0)
-                        .scaleEffect(
-                            item.id == activeProductID
-                                ? 1 - dragProgress * 0.035 - detailsRevealProgress * 0.10
-                                : 1,
-                            anchor: .top
-                        )
-                        // Fade the selected card as the detail surface is revealed,
-                        // so it doesn't visually slide underneath the detail content.
-                        .opacity(
-                            item.id == activeProductID
-                                ? 1 - detailsRevealProgress * 0.92
-                                : 1
-                        )
-                        .zIndex(item.id == activeProductID ? 1 : 0)
                         .id(item.id)
                     }
                 }
@@ -270,6 +251,39 @@ struct ProductQuickView: View {
             Spacer(minLength: 0)
         }
         .padding(.top, size.height * 0.105)
+    }
+
+    @ViewBuilder
+    private func quickViewCard(
+        for item: StoreProduct,
+        cardWidth: CGFloat,
+        cardHeight: CGFloat,
+        dragProgress: CGFloat,
+        detailsRevealProgress: CGFloat
+    ) -> some View {
+        let isSelected = item.id == activeProductID
+        let cardScale: CGFloat = isSelected
+            ? 1 - dragProgress * 0.035 - detailsRevealProgress * 0.10
+            : 1
+        let cardOpacity: CGFloat = isSelected
+            ? 1 - detailsRevealProgress * 0.92
+            : 1
+
+        ProductQuickViewCard(
+            product: item,
+            cardHeight: cardHeight,
+            isFavourite: isFavourite(item),
+            namespace: namespace,
+            isDetailTransitionSource: isDetailTransitionSource,
+            onViewDetails: { onViewDetails(item) },
+            onAddToBag: { onAddToBag(item) },
+            onToggleFavourite: { onToggleFavourite(item) }
+        )
+        .frame(width: cardWidth, height: cardHeight)
+        .offset(y: isSelected ? verticalDrag : 0)
+        .scaleEffect(cardScale, anchor: .top)
+        .opacity(cardOpacity)
+        .zIndex(isSelected ? 1 : 0)
     }
 
     private func handleProductSelection(_ newID: Int?) {
