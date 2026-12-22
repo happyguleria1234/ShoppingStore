@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import CoreImage
 
 /// A horizontally paged product preview with swipe-to-details and swipe-to-dismiss.
 struct ProductQuickView: View {
@@ -21,6 +22,8 @@ struct ProductQuickView: View {
     @State private var activeProductID: Int?
     @State private var verticalDrag: CGFloat = 0
     @State private var isDismissing = false
+    @State private var backgroundGradientColors: [Color] = [.black, Color(.darkGray), .black]
+    @State private var paletteTask: Task<Void, Never>?
 
     // MARK: - Configuration
 
@@ -73,6 +76,15 @@ struct ProductQuickView: View {
                 guard activeProductID != newID else { return }
                 activeProductID = newID
             }
+            .onChange(of: activeProductID) { _, _ in
+                updateBackgroundPalette()
+            }
+            .onAppear {
+                updateBackgroundPalette()
+            }
+            .onDisappear {
+                paletteTask?.cancel()
+            }
             .simultaneousGesture(verticalDragGesture(screenHeight: proxy.size.height))
         }
         .ignoresSafeArea()
@@ -80,38 +92,124 @@ struct ProductQuickView: View {
 
     // MARK: - Background
 
-    @ViewBuilder
     private func backgroundLayer(
         size: CGSize,
         backgroundFadeProgress: CGFloat,
         detailsRevealProgress: CGFloat
     ) -> some View {
-        if let activeProduct = products.first(where: { $0.id == activeProductID }) {
-            RemoteProductImage(url: activeProduct.imageURL, contentMode: .fill)
-                .frame(width: size.width, height: size.height)
-                .clipped()
-                .blur(radius: 58)
-                .scaleEffect(1.28)
-                .overlay(Color.black.opacity(0.68))
-                .overlay {
-                    LinearGradient(
-                        colors: [
-                            Color.black.opacity(0.48),
-                            Color.black.opacity(0.38),
-                            Color.black.opacity(0.56)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                }
-                .ignoresSafeArea()
-                .transition(.opacity)
-                .opacity(1 - max(backgroundFadeProgress, detailsRevealProgress))
-        } else {
-            Color.black
-                .ignoresSafeArea()
-                .opacity(1 - max(backgroundFadeProgress, detailsRevealProgress))
+        LinearGradient(
+            colors: backgroundGradientColors,
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+        .frame(width: size.width, height: size.height)
+        .overlay {
+            LinearGradient(
+                colors: [
+                    Color.black.opacity(0.28),
+                    Color.black.opacity(0.12),
+                    Color.black.opacity(0.42)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
         }
+        .ignoresSafeArea()
+        .opacity(1 - max(backgroundFadeProgress, detailsRevealProgress))
+        .animation(.easeInOut(duration: 0.45), value: backgroundGradientColors)
+    }
+
+    // MARK: - Remote Image Colour Extraction
+
+    private func updateBackgroundPalette() {
+        guard
+            let activeID = activeProductID,
+            let activeProduct = products.first(where: { $0.id == activeID }),
+            let imageURL = URL(string: activeProduct.imageURL)
+        else {
+            return
+        }
+
+        paletteTask?.cancel()
+        paletteTask = Task {
+            do {
+                let (data, _) = try await URLSession.shared.data(from: imageURL)
+                guard !Task.isCancelled,
+                      let image = UIImage(data: data),
+                      let dominantColor = Self.dominantColor(from: image) else {
+                    return
+                }
+
+                let colors = Self.gradientColors(from: dominantColor)
+                await MainActor.run {
+                    guard !Task.isCancelled else { return }
+                    withAnimation(.easeInOut(duration: 0.45)) {
+                        backgroundGradientColors = colors
+                    }
+                }
+            } catch {
+                // Keep the previous palette if the remote image cannot be loaded.
+            }
+        }
+    }
+
+    private static func dominantColor(from image: UIImage) -> UIColor? {
+        guard let inputImage = CIImage(image: image) else { return nil }
+
+        let extent = inputImage.extent
+        let filter = CIFilter(name: "CIAreaAverage")
+        filter?.setValue(inputImage, forKey: kCIInputImageKey)
+        filter?.setValue(CIVector(cgRect: extent), forKey: kCIInputExtentKey)
+
+        guard let outputImage = filter?.outputImage else { return nil }
+
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let context = CIContext(options: [.workingColorSpace: NSNull()])
+        context.render(
+            outputImage,
+            toBitmap: &pixel,
+            rowBytes: 4,
+            bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
+            format: .RGBA8,
+            colorSpace: CGColorSpaceCreateDeviceRGB()
+        )
+
+        return UIColor(
+            red: CGFloat(pixel[0]) / 255,
+            green: CGFloat(pixel[1]) / 255,
+            blue: CGFloat(pixel[2]) / 255,
+            alpha: 1
+        )
+    }
+
+    private static func gradientColors(from color: UIColor) -> [Color] {
+        var hue: CGFloat = 0
+        var saturation: CGFloat = 0
+        var brightness: CGFloat = 0
+        var alpha: CGFloat = 1
+
+        UIColor(color).getHue(
+            &hue,
+            saturation: &saturation,
+            brightness: &brightness,
+            alpha: &alpha
+        )
+
+        let base = UIColor(
+            hue: hue,
+            saturation: min(saturation * 1.12, 0.85),
+            brightness: min(max(brightness, 0.22), 0.62),
+            alpha: 1
+        )
+        let lighter = base.withAlphaComponent(1)
+        let darker = UIColor(
+            hue: hue,
+            saturation: min(saturation * 1.18, 0.92),
+            brightness: max(brightness * 0.42, 0.08),
+            alpha: 1
+        )
+
+        return [Color(lighter), Color(base), Color(darker)]
     }
 
     // MARK: - Carousel
