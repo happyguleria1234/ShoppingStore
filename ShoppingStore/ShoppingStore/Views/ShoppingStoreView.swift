@@ -51,7 +51,7 @@ struct ShoppingStoreView: View {
                 product: product,
                 isFavourite: { viewModel.favourites.contains($0.id) },
                 namespace: productImageTransition,
-                isDetailTransitionSource: viewModel.isDetailPresented,
+                isDetailTransitionSource: true,
                 onClose: viewModel.closeProduct,
                 onSelectProduct: viewModel.selectProduct,
                 onViewDetails: { viewModel.showDetails(for: $0) },
