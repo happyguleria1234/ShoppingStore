@@ -241,10 +241,18 @@ struct ProductQuickView: View {
                         .offset(y: item.id == activeProductID ? verticalDrag : 0)
                         .scaleEffect(
                             item.id == activeProductID
-                                ? 1 - dragProgress * 0.035 + detailsRevealProgress * 0.045
+                                ? 1 - dragProgress * 0.035 - detailsRevealProgress * 0.10
                                 : 1,
                             anchor: .top
                         )
+                        // Fade the selected card as the detail surface is revealed,
+                        // so it doesn't visually slide underneath the detail content.
+                        .opacity(
+                            item.id == activeProductID
+                                ? 1 - detailsRevealProgress * 0.92
+                                : 1
+                        )
+                        .zIndex(item.id == activeProductID ? 1 : 0)
                         .id(item.id)
                     }
                 }
