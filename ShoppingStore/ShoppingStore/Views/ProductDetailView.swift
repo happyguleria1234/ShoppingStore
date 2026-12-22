@@ -12,7 +12,6 @@ struct ProductDetailView: View {
     let product: StoreProduct
     let isFavourite: Bool
     let namespace: Namespace.ID
-    @Binding var dismissalDrag: CGFloat
     @Binding var searchText: String
     let onClose: () -> Void
     let onSwipeDown: () -> Void
@@ -27,6 +26,7 @@ struct ProductDetailView: View {
     @State private var quantity = 1
     @State private var galleryPage = 0
     @State private var showCompleteLook = false
+    @State private var dismissalDrag: CGFloat = 0
     @State private var scrollContentOffset: CGFloat = 0
 
     // MARK: - Product Options
