@@ -64,7 +64,8 @@ struct ProductQuickView: View {
                     cardWidth: cardWidth,
                     cardHeight: cardHeight,
                     dragProgress: dragProgress,
-                    detailsRevealProgress: detailsRevealProgress
+                    detailsRevealProgress: detailsRevealProgress,
+                    detailReturnProgress: detailReturnProgress
                 )
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
