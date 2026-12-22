@@ -10,6 +10,7 @@ struct ProductQuickView: View {
     let isFavourite: (StoreProduct) -> Bool
     let namespace: Namespace.ID
     let isDetailTransitionSource: Bool
+    let detailDismissalDrag: CGFloat
     let onClose: () -> Void
     let onSelectProduct: (StoreProduct) -> Void
     let onViewDetails: (StoreProduct) -> Void
@@ -43,12 +44,14 @@ struct ProductQuickView: View {
                 1
             )
             let detailsRevealProgress = 1 - pow(1 - rawDetailsRevealProgress, 2)
+            let detailReturnProgress = min(max(detailDismissalDrag / max(proxy.size.height, 1), 0), 1)
 
             ZStack(alignment: .top) {
                 backgroundLayer(
                     size: proxy.size,
                     backgroundFadeProgress: backgroundFadeProgress,
-                    detailsRevealProgress: detailsRevealProgress
+                    detailsRevealProgress: detailsRevealProgress,
+                    detailReturnProgress: detailReturnProgress
                 )
 
                 Color(.systemBackground)
@@ -84,7 +87,8 @@ struct ProductQuickView: View {
     private func backgroundLayer(
         size: CGSize,
         backgroundFadeProgress: CGFloat,
-        detailsRevealProgress: CGFloat
+        detailsRevealProgress: CGFloat,
+        detailReturnProgress: CGFloat
     ) -> some View {
         if let activeProduct = products.first(where: { $0.id == activeProductID }) {
             RemoteProductImage(url: activeProduct.imageURL, contentMode: .fill)
@@ -157,11 +161,17 @@ struct ProductQuickView: View {
             Spacer(minLength: 0)
         }
         .padding(.top, size.height * 0.105)
-        .offset(y: verticalDrag)
+        .offset(y: verticalDrag - (1 - detailReturnProgress) * 12)
         .scaleEffect(
-            1 - dragProgress * 0.035 + detailsRevealProgress * 0.045,
+            (1 - dragProgress * 0.035 + detailsRevealProgress * 0.045) *
+                (0.92 + detailReturnProgress * 0.08),
             anchor: .top
         )
+        .opacity(0.78 + detailReturnProgress * 0.22)
+        .overlay {
+            Color.black.opacity(0.16 * (1 - detailReturnProgress))
+                .allowsHitTesting(false)
+        }
     }
 
     private func handleProductSelection(_ newID: Int?) {
