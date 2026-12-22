@@ -175,6 +175,11 @@ struct ProductDetailView: View {
                         .frame(maxWidth: .infinity)
                         .frame(height: 470)
                         .clipped()
+                        .matchedGeometryEffect(
+                            id: "product-image-\(product.id)",
+                            in: namespace,
+                            isSource: false
+                        )
                         .tag(index)
                 }
             }
