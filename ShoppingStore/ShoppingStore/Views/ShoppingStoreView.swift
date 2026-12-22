@@ -5,7 +5,6 @@ struct ShoppingStoreView: View {
 
     @StateObject private var viewModel = ShoppingStoreViewModel()
     @Namespace private var productImageTransition
-    @State private var detailDismissalDrag: CGFloat = 0
 
     // MARK: - Layout
 
@@ -53,7 +52,6 @@ struct ShoppingStoreView: View {
                 isFavourite: { viewModel.favourites.contains($0.id) },
                 namespace: productImageTransition,
                 isDetailTransitionSource: viewModel.isDetailPresented,
-                detailDismissalDrag: detailDismissalDrag,
                 onClose: viewModel.closeProduct,
                 onSelectProduct: viewModel.selectProduct,
                 onViewDetails: { viewModel.showDetails(for: $0) },
@@ -77,7 +75,6 @@ struct ShoppingStoreView: View {
                 product: product,
                 isFavourite: viewModel.favourites.contains(product.id),
                 namespace: productImageTransition,
-                dismissalDrag: $detailDismissalDrag,
                 searchText: $viewModel.searchText,
                 onClose: viewModel.closeDetails,
                 onSwipeDown: viewModel.returnToQuickView,
