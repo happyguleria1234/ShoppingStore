@@ -188,7 +188,7 @@ struct ProductQuickView: View {
         var brightness: CGFloat = 0
         var alpha: CGFloat = 1
 
-        UIColor(color).getHue(
+        color.getHue(
             &hue,
             saturation: &saturation,
             brightness: &brightness,
